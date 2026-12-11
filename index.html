@@ -5,191 +5,235 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hit List">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b0912">
 <title>Hit List Binder</title>
 <meta name="description" content="A Pokémon card hit list and binder: search every card, file them in release order on nine-pocket pages, check them off, and see the most to pay by condition.">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5fd2'/%3E%3Cstop offset='.5' stop-color='%239d6bff'/%3E%3Cstop offset='1' stop-color='%233fe0ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' fill='%230b0912'/%3E%3Crect x='46' y='30' width='88' height='120' rx='12' fill='url(%23g)'/%3E%3Cpath d='M90 62l8 20 21 2-16 14 5 21-18-11-18 11 5-21-16-14 21-2z' fill='%230b0912'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a collector's tool for a loud convention floor: quick, legible, one thumb, a little flashy.
-   IDEA: a midnight-black vinyl binder with holo-foil pockets.
-   PICTURE: the binder page itself: nine pockets, ring holes, foil sheen.
-   COLOUR/TYPE: ink-black vinyl, violet-to-cyan holo foil, mint for "got", gold for price; Chakra Petch + Rubik.
-   LAYOUT: glass top bar, hero header with progress ring, pages, floating tab pill. */
-:root{--bg:#0b0912;--page:#15111f;--pocket:#1f1930;--ink:#f4f1ff;--dim:#9c93b8;--acc:#9d6bff;--cy:#3fe0ff;--got:#3ef08a;--gold:#ffd166;--need:#ff4d7d;--line:#2a2340;
---holo:linear-gradient(115deg,#ff5fd2,#9d6bff 30%,#3fe0ff 55%,#7dffb3 75%,#ffd166);--disp:'Chakra Petch',Rubik,system-ui,sans-serif}
+/* VOICE: a collector's tool for a loud convention floor: fast, legible, one thumb, a little flashy.
+   IDEA: a midnight vinyl binder with holo-foil pockets.
+   PICTURE: the binder page itself, nine pockets with ring holes and foil sheen.
+   COLOUR/TYPE: ink-black vinyl, violet-to-cyan holo, mint for "got", gold for price; Chakra Petch + Rubik.
+   LAYOUT: glass header with list switcher, sticky toolbar, pages or rows, floating tab pill. */
+:root{--bg:#0b0912;--s1:#15111f;--s2:#1c1729;--pocket:#221b33;--ink:#f4f1ff;--dim:#a49cc0;--faint:#6f6789;--acc:#9d6bff;--cy:#3fe0ff;--got:#3ef08a;--gold:#ffd166;--red:#ff5c86;--line:#ffffff14;
+--holo:linear-gradient(115deg,#ff5fd2,#9d6bff 30%,#3fe0ff 55%,#7dffb3 75%,#ffd166);--disp:'Chakra Petch',Rubik,system-ui,sans-serif;--body:Rubik,system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
-body{background:radial-gradient(120% 60% at 85% -10%,#3a1f6e 0,#0000 60%),radial-gradient(80% 50% at -10% 10%,#0f3a52 0,#0000 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+body{background:radial-gradient(120% 55% at 90% -10%,#3a1f6e 0,#0000 60%),radial-gradient(80% 45% at -10% 5%,#0f3a52 0,#0000 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.45 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.top{position:sticky;top:0;z-index:5;background:#0b0912cc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;gap:8px;align-items:center;border-bottom:1px solid #ffffff0d}
-.logo{width:34px;height:34px;flex:none;border-radius:10px;background:var(--holo);display:grid;place-items:center;box-shadow:0 0 18px #9d6bff66}
-.logo svg{width:20px;height:20px}
-.top select{flex:1;appearance:none;-webkit-appearance:none;background:#ffffff0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239c93b8' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid #ffffff14;border-radius:12px;padding:10px 34px 10px 12px;font:600 17px var(--disp);letter-spacing:.2px;min-height:44px}
-.ib{min-width:44px;min-height:44px;border-radius:12px;border:1px solid #ffffff14;background:#ffffff0a;display:grid;place-items:center}
-.ib svg{width:20px;height:20px}
-main{padding:14px 14px calc(env(safe-area-inset-bottom) + 110px);max-width:760px;margin:0 auto}
-.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:6;display:grid;grid-template-columns:repeat(3,1fr);width:min(92vw,380px);background:#17122acc;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff18;border-radius:22px;padding:6px;box-shadow:0 12px 40px #000a}
-.tabs button{background:none;border:0;border-radius:16px;padding:7px 0 6px;font:600 12px var(--disp);letter-spacing:.4px;color:var(--dim);min-height:52px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:background .2s,color .2s}
-.tabs button svg{width:22px;height:22px}
-.tabs button.on{color:#fff;background:linear-gradient(135deg,#9d6bff55,#3fe0ff33);box-shadow:inset 0 0 0 1px #ffffff22}
-.view{display:none}.view.on{display:block}
-h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:4px 0 4px;letter-spacing:-.3px;text-wrap:balance}
-.sub{color:var(--dim);font-size:14px;margin:0 0 10px}
-.hero{display:flex;gap:16px;align-items:center;margin:4px 0 12px}
-.ring{width:84px;height:84px;flex:none;position:relative}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:8;background:#0b0912d9;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+.logo{width:36px;height:36px;flex:none;border-radius:11px;background:var(--holo);display:grid;place-items:center;box-shadow:0 0 18px #9d6bff66}
+.switch{flex:1;display:flex;align-items:center;gap:10px;background:#ffffff0a;border:1px solid var(--line);border-radius:14px;padding:6px 12px;min-height:46px;text-align:left}
+.switch b{display:block;font:700 16px/1.15 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.switch small{display:block;color:var(--dim);font-size:12px}
+.switch>span{flex:1}
+.ib{width:46px;height:46px;flex:none;border-radius:14px;border:1px solid var(--line);background:#ffffff0a;display:grid;place-items:center}
+.ib.on{background:var(--holo);color:#120c22;border-color:transparent}
+main{padding:0 14px calc(env(safe-area-inset-bottom) + 112px);max-width:780px;margin:0 auto}
+.view{display:none}.view.on{display:block;animation:vin .2s ease-out}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}}
+h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;text-wrap:balance}
+.msg{color:var(--dim);font-size:14px;margin:10px 0}
+</style>
+<header class="top">
+  <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#120c22" stroke-width="2.4" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.7l-5-4.4 6.4-.7z"/></svg></div>
+  <button class="switch" id="switch" aria-label="Switch list"><span><b id="swName">Binder</b><small id="swSub"></small></span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 10l5 5 5-5"/></svg></button>
+  <button class="ib" id="goSearch" aria-label="Add cards"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+</header>
+
+<main>
+<style>
+.hero{display:flex;gap:16px;align-items:center;padding:18px 2px 12px}
+.ring{width:88px;height:88px;flex:none;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 20px var(--disp)}
-.ring b small{display:block;font:500 10px Rubik,system-ui,sans-serif;color:var(--dim);text-align:center;margin-top:-2px}
-.stats{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.stat{font-size:13px;padding:4px 10px;border-radius:999px;background:#ffffff0a;border:1px solid #ffffff12;color:var(--dim)}
+.ring circle{transition:stroke-dasharray .5s ease}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 21px/1 var(--disp)}
+.ring b small{font:500 10px var(--body);color:var(--dim);margin-top:3px;letter-spacing:.3px}
+.stats{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.big{font:700 34px/1 var(--disp);letter-spacing:-.5px}.big small{font:500 15px var(--body);color:var(--dim);letter-spacing:0;margin-left:6px}
+.stat{font-size:13px;padding:4px 10px;border-radius:999px;background:#ffffff0a;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
 .stat b{color:var(--ink);font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{border:1px solid #ffffff16;background:#ffffff08;border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:500;transition:all .15s}
+.stat.btn-s{cursor:pointer;color:var(--ink)}
+.stat.gold b{color:var(--gold)}
+.bar{position:sticky;top:calc(env(safe-area-inset-top) + 63px);z-index:6;margin:0 -14px;padding:8px 14px;background:#0b0912d9;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.bar .r1{display:flex;gap:8px;align-items:center}
+.seg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);background:#ffffff0a;border:1px solid var(--line);border-radius:13px;padding:3px}
+.seg button{border:0;background:none;border-radius:10px;min-height:38px;font:600 14px var(--disp);color:var(--dim);letter-spacing:.2px}
+.seg button.on{background:#ffffff16;color:var(--ink);box-shadow:inset 0 0 0 1px #ffffff1c}
+.seg button.on.need{background:linear-gradient(135deg,#9d6bff55,#3fe0ff33)}
+.bar .ib{width:44px;height:44px;border-radius:13px}
+.r2{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:8px}.r2::-webkit-scrollbar{display:none}
+.r2:empty{display:none}
+.chip{flex:none;border:1px solid #ffffff18;background:#ffffff08;border-radius:999px;padding:7px 14px;min-height:38px;font-size:14px;font-weight:500;white-space:nowrap;transition:background .15s}
 .chip.on{background:var(--holo);border-color:transparent;color:#120c22;font-weight:700}
-.pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:4px 0 10px;scrollbar-width:none}
+.find{display:none;margin-top:8px}.find.on{display:block}
+.in{width:100%;background:#ffffff0a;border:1px solid #ffffff18;border-radius:13px;padding:11px 14px;font-size:16px;min-height:46px}
+.in:focus{border-color:var(--acc);box-shadow:0 0 0 3px #9d6bff33;outline:0}
+.sicon{position:relative}.sicon svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--dim)}.sicon .in{padding-left:42px}
+.count{font:600 12px var(--disp);color:var(--faint);letter-spacing:.5px;margin:12px 2px 8px;text-transform:none}
+</style>
+<section class="view on" id="v-binder">
+  <div class="hero">
+    <div class="ring"><svg viewBox="0 0 88 88"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fd2"/><stop offset=".45" stop-color="#9d6bff"/><stop offset="1" stop-color="#3fe0ff"/></linearGradient></defs><circle cx="44" cy="44" r="37" fill="none" stroke="#ffffff12" stroke-width="9"/><circle id="bRing" cx="44" cy="44" r="37" fill="none" stroke="url(#hg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 233"/></svg><b id="bPct">0%<small>complete</small></b></div>
+    <div style="flex:1"><div class="big" id="bBig"></div><div class="stats" id="bStats"></div></div>
+  </div>
+  <div class="bar">
+    <div class="r1">
+      <div class="seg" id="seg"><button data-f="all">All</button><button data-f="need" class="need">Need</button><button data-f="got">Got</button></div>
+      <button class="ib" id="findBtn" aria-label="Find in this list"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" id="viewBtn" aria-label="Switch between binder and list view"></button>
+    </div>
+    <div class="find" id="findBox"><div class="sicon"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="findQ" placeholder="Set, number, year or version" autocomplete="off" enterkeyhint="search"></div></div>
+    <div class="r2" id="chips"></div>
+  </div>
+  <div class="count" id="bCount"></div>
+  <div id="bBody"></div>
+</section>
+
+<style>
+.pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:2px 0 10px;scrollbar-width:none}
 .pages::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;scroll-snap-align:center;position:relative;background:linear-gradient(180deg,#1b1628,#120e1c);border-radius:18px;padding:12px 12px 10px 30px;border:1px solid #ffffff10;box-shadow:0 20px 50px #000c,inset 0 1px 0 #ffffff12}
 .page::before{content:"";position:absolute;left:9px;top:14%;bottom:14%;width:12px;background:radial-gradient(circle at 6px 6px,#05040a 4.5px,#ffffff1c 5.5px,#0000 6.5px) 0 0/12px calc((100% - 12px)/2) repeat-y}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.pk{position:relative;aspect-ratio:63/88;border-radius:9px;background:linear-gradient(160deg,#ffffff12,#0000 45%),var(--pocket);border:1px solid #ffffff14;overflow:hidden;padding:0;display:block;width:100%;isolation:isolate;transition:transform .15s;box-shadow:0 4px 12px #0008}
+.pk{position:relative;aspect-ratio:63/88;border-radius:9px;background:linear-gradient(160deg,#ffffff12,#0000 45%),var(--pocket);border:1px solid #ffffff14;overflow:hidden;padding:0;display:block;width:100%;isolation:isolate;transition:transform .15s;box-shadow:0 4px 12px #0008;-webkit-touch-callout:none}
 .pk:active{transform:scale(.96)}
-.pk img{width:100%;height:100%;object-fit:cover;display:block}
+.pk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .pk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(125deg,#0000 30%,#ffffff2e 45%,#0000 60%);pointer-events:none;mix-blend-mode:screen}
 .pk .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:6px;font-size:11px;color:var(--dim);gap:2px}
-.pk .ph b{color:var(--ink);font:600 13px var(--disp)}
+.pk .ph b{color:var(--ink);font:600 13px/1.15 var(--disp)}
 .pk.got img{filter:grayscale(.6) brightness(.45)}
-.pk.got .stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-14deg);font:700 clamp(15px,4.6vw,22px) var(--disp);color:var(--got);border:2.5px solid var(--got);border-radius:8px;padding:1px 9px;letter-spacing:2px;text-shadow:0 0 12px #3ef08a88;box-shadow:0 0 14px #3ef08a44,inset 0 0 10px #3ef08a33;background:#06140ccc}
-.pk .tag{position:absolute;left:4px;bottom:4px;background:#000c;border-radius:6px;padding:1px 6px;font-size:10.5px;color:#fff;max-width:calc(100% - 8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #ffffff18}
-.pk .vt{position:absolute;left:4px;top:4px;background:var(--holo);color:#120c22;border-radius:6px;padding:1px 6px;font:700 10.5px var(--disp);max-width:calc(100% - 8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #000a}
-.pk:has(.pr) .vt{max-width:calc(100% - 62px)}
-.pk .pr{position:absolute;right:4px;top:4px;background:linear-gradient(135deg,#ffe29a,#f5b83d);color:#2a1a00;border-radius:7px;padding:1px 6px;font:700 12px var(--disp);box-shadow:0 2px 8px #000a}
-.pk .add{position:absolute;right:5px;top:5px;width:30px;height:30px;border-radius:50%;background:#000b;border:2px solid #ffffffcc;color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px}
-.pk.has{box-shadow:0 0 0 2px var(--cy),0 0 18px #3fe0ff55}
-.pk.has .add{background:var(--holo);border-color:transparent;color:#120c22}
+.stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-14deg);font:700 clamp(15px,4.6vw,22px) var(--disp);color:var(--got);border:2.5px solid var(--got);border-radius:8px;padding:1px 9px;letter-spacing:2px;text-shadow:0 0 12px #3ef08a88;box-shadow:0 0 14px #3ef08a44,inset 0 0 10px #3ef08a33;background:#06140ccc}
+.pk.pop .stamp{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);opacity:0}}
+.tag{position:absolute;left:4px;bottom:4px;background:#000c;border-radius:6px;padding:1px 6px;font-size:10.5px;color:#fff;max-width:calc(100% - 8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #ffffff18}
+.vt{position:absolute;left:4px;top:4px;background:var(--holo);color:#120c22;border-radius:6px;padding:1px 6px;font:700 10.5px var(--disp);max-width:calc(100% - 8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #000a}
+.pr{position:absolute;right:4px;bottom:4px;font-size:11.5px!important;background:linear-gradient(135deg,#ffe29a,#f5b83d);color:#2a1a00;border-radius:7px;padding:1px 6px;font:700 12px var(--disp);box-shadow:0 2px 8px #000a;white-space:nowrap}
+.foot{position:absolute;left:4px;right:4px;bottom:4px;display:flex;justify-content:space-between;align-items:flex-end;gap:3px}
+.foot .tag,.foot .pr{position:static}.foot .tag{flex:0 1 auto}.foot .pr{flex:none}
 .pk.empty{background:repeating-linear-gradient(135deg,#ffffff05 0 8px,#0000 8px 16px),#120e1c;box-shadow:inset 0 2px 8px #0008}
 .pk.empty::after{display:none}
 .pn{display:flex;justify-content:space-between;align-items:center;margin:10px 2px 0;font:600 13px var(--disp);color:var(--dim);letter-spacing:.4px}
-.nav{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:6px}
-.nav button{min-height:44px;min-width:96px;border-radius:14px;border:1px solid #ffffff16;background:#ffffff0a;font:600 14px var(--disp)}
-.dots{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
-.dots i{width:6px;height:6px;border-radius:3px;background:#ffffff22;transition:all .2s}.dots i.on{width:18px;background:var(--holo)}
-.row{display:flex;gap:8px;align-items:center}
-.in{flex:1;background:#ffffff0a;border:1px solid #ffffff16;border-radius:14px;padding:11px 14px;font-size:16px;min-height:48px;width:100%}
-.in:focus{border-color:var(--acc);box-shadow:0 0 0 3px #9d6bff33;outline:0}
-.srch{position:relative;flex:1}.srch svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--dim)}.srch .in{padding-left:42px}
-.btn{border:0;border-radius:14px;background:linear-gradient(135deg,#9d6bff,#6b4dff);color:#fff;font:700 15px var(--disp);letter-spacing:.3px;padding:11px 18px;min-height:48px;box-shadow:0 6px 20px #6b4dff55}
-.btn.alt{background:#ffffff0a;border:1px solid #ffffff18;color:var(--ink);box-shadow:none;font-weight:600}
-.btn.red{background:#ff4d7d14;color:#ff9db6;border:1px solid #ff4d7d44;box-shadow:none}
-.btn:disabled{opacity:.7}
-.msg{color:var(--dim);font-size:14px;margin:10px 0}
-.empty-state{text-align:center;padding:44px 16px;color:var(--dim);border:1px dashed #ffffff1c;border-radius:18px;background:#ffffff05}
+.nav{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:4px}
+.nav button{min-height:44px;min-width:52px;border-radius:13px;border:1px solid #ffffff16;background:#ffffff0a;font:600 14px var(--disp)}
+.nav .pgsel{appearance:none;-webkit-appearance:none;background:#ffffff0a;border:1px solid #ffffff16;border-radius:13px;min-height:44px;padding:0 16px;font:600 14px var(--disp);text-align:center}
+.hint{font-size:12.5px;color:var(--faint);text-align:center;margin-top:10px}
+/* list view */
+.rows{display:grid;gap:8px}
+.rowc{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 8px;background:linear-gradient(135deg,#ffffff0b,#ffffff04);border:1px solid var(--line);border-radius:14px;text-align:left;width:100%}
+.rowc.got{opacity:.62}
+.rowc .th{width:46px;height:64px;border-radius:6px;flex:none;position:relative;overflow:hidden;background:var(--pocket);border:1px solid #ffffff14}
+.rowc .th img{width:100%;height:100%;object-fit:cover}
+.rowc .tx{flex:1;min-width:0}
+.rowc .tx b{display:block;font:600 15px/1.2 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowc .tx small{display:block;color:var(--dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowc .tx .pills{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+.pill{font:700 10.5px var(--disp);padding:1px 7px;border-radius:6px;background:#ffffff12;color:var(--ink);white-space:nowrap}
+.pill.h{background:var(--holo);color:#120c22}.pill.g{background:linear-gradient(135deg,#ffe29a,#f5b83d);color:#2a1a00}
+.ck{width:46px;height:46px;flex:none;border-radius:50%;border:2px solid #ffffff30;background:none;display:grid;place-items:center;color:transparent;transition:all .15s}
+.ck.on{background:var(--got);border-color:var(--got);color:#04150b;box-shadow:0 0 16px #3ef08a55}
+.ck svg{width:22px;height:22px}
+.empty-state{text-align:center;padding:40px 18px;color:var(--dim);border:1px dashed #ffffff1c;border-radius:18px;background:#ffffff05;margin-top:6px}
 .empty-state b{display:block;color:var(--ink);font:700 20px var(--disp);margin-bottom:6px}
+.empty-state .btn{margin-top:14px}
+</style>
+
+<style>
+.shead{padding:18px 2px 6px}
+.target{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 12px;border-radius:999px;background:#ffffff0a;border:1px solid #ffffff18;font-size:14px}
+.target b{font-weight:600}
+.srow{display:flex;gap:8px;margin-top:12px}
+.btn{border:0;border-radius:13px;background:linear-gradient(135deg,#9d6bff,#6b4dff);color:#fff;font:700 15px var(--disp);letter-spacing:.3px;padding:11px 18px;min-height:46px;box-shadow:0 6px 20px #6b4dff55;white-space:nowrap}
+.btn.alt{background:#ffffff0a;border:1px solid #ffffff18;color:var(--ink);box-shadow:none;font-weight:600}
+.btn.red{background:#ff5c8614;color:#ffa3bb;border:1px solid #ff5c8644;box-shadow:none}
+.btn.gotb{background:linear-gradient(135deg,#3ef08a,#1fc6a0);color:#03150b;box-shadow:0 6px 22px #3ef08a44}
+.btn:disabled{opacity:.6}
+.res-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:600px){.res-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.add{position:absolute;right:5px;top:5px;width:30px;height:30px;border-radius:50%;background:#000b;border:2px solid #ffffffcc;color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px}
+.pk.has{box-shadow:0 0 0 2px var(--cy),0 0 18px #3fe0ff55}
+.pk.has .add{background:var(--holo);border-color:transparent;color:#120c22}
 details{background:#ffffff07;border:1px solid #ffffff12;border-radius:16px;padding:12px 14px;margin-top:12px}
 summary{font:600 15px var(--disp);min-height:28px;cursor:pointer;letter-spacing:.2px}
 .form{display:grid;gap:8px;margin-top:10px}.form label{font-size:13px;color:var(--dim)}
-.li{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px;background:linear-gradient(135deg,#ffffff0c,#ffffff04);border:1px solid #ffffff14;border-radius:16px;margin-bottom:10px;overflow:hidden}
-.li.on{border-color:#9d6bff88;box-shadow:0 0 20px #9d6bff33}
-.li b{font:700 17px var(--disp)}.li small{color:var(--dim)}
-.li .mini{height:4px;border-radius:4px;background:#ffffff12;margin-top:8px;width:140px;overflow:hidden}.li .mini i{display:block;height:100%;background:var(--holo)}
-.sheet{position:fixed;inset:0;z-index:20;background:#05030acc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
-.sheet.on{display:flex;animation:fade .2s}
-@keyframes fade{from{opacity:0}}
-@keyframes up{from{transform:translateY(40px);opacity:.4}}
-.sh{background:linear-gradient(180deg,#1d1730,#120e1c);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:92vh;overflow:auto;border:1px solid #ffffff14;border-bottom:0;animation:up .25s ease-out}
-.sh::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#ffffff30;margin:0 auto 12px}
-.holo{position:relative;width:64%;margin:4px auto 16px;border-radius:14px;overflow:hidden;aspect-ratio:63/88;background:var(--pocket);transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .1s;box-shadow:0 20px 50px #000c,0 0 40px #9d6bff44}
-.holo img{width:100%;height:100%;object-fit:cover;display:block}
-.holo::after{content:"";position:absolute;inset:0;background:var(--holo);background-size:250% 250%;background-position:var(--hx,50%) var(--hy,50%);mix-blend-mode:color-dodge;opacity:.28;pointer-events:none}
-.holo::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(circle at var(--hx,50%) var(--hy,30%),#ffffff55,#0000 45%);mix-blend-mode:overlay;pointer-events:none}
-.sh h3{margin:0 0 2px;font:700 24px/1.1 var(--disp)}
-.kv{color:var(--dim);font-size:14px;margin-bottom:10px}
-.acts{display:grid;gap:8px;margin-top:12px}
-.btn.gotb{background:linear-gradient(135deg,#3ef08a,#1fc6a0);color:#03150b;box-shadow:0 6px 22px #3ef08a44}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(8px);background:#1d1730;border:1px solid #ffffff22;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;z-index:30;opacity:0;transition:all .2s;pointer-events:none;box-shadow:0 10px 30px #000a;white-space:nowrap}
-.toast.on{opacity:1;transform:translateX(-50%)}
-textarea.in{min-height:120px;font-size:13px}
-.pbox{background:#ffffff06;border:1px solid #ffffff12;border-radius:16px;padding:12px 14px;margin:8px 0 12px}
-.pbox h4{margin:0;font:700 15px var(--disp);letter-spacing:.5px;color:var(--gold)}
-.ptab{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:15px}
-.ptab td{padding:9px 2px;border-bottom:1px solid #ffffff0f}.ptab tr:last-child td{border-bottom:0}
-.ptab td:last-child{text-align:right;font:700 17px var(--disp);white-space:nowrap;color:var(--gold)}
-.ptab tr.mk td{color:var(--dim);font-size:13px}.ptab tr.mk td:last-child{color:var(--ink);font:600 15px var(--disp)}
-.ptab .cd{display:inline-block;min-width:38px;font:700 11px var(--disp);padding:2px 6px;border-radius:6px;background:#ffffff10;margin-right:8px;text-align:center}
-.plinks{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.plinks a{color:var(--ink);background:#ffffff0a;border:1px solid #ffffff18;border-radius:12px;padding:9px 12px;text-decoration:none;font-size:13px;font-weight:500}
-.prules{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;margin-top:10px}.prules input{text-align:right}
-.res-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media(min-width:600px){.res-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
-</head>
-<body>
-<header class="top">
-  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#120c22" stroke-width="2.4" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.7l-5-4.4 6.4-.7z"/></svg></div>
-  <select id="listSel" aria-label="Current list"></select>
-  <button class="ib" id="newList" aria-label="New list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-</header>
-
-<main>
-<section class="view on" id="v-binder">
-  <div class="hero">
-    <div class="ring"><svg viewBox="0 0 84 84"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fd2"/><stop offset=".45" stop-color="#9d6bff"/><stop offset="1" stop-color="#3fe0ff"/></linearGradient></defs><circle cx="42" cy="42" r="35" fill="none" stroke="#ffffff12" stroke-width="9"/><circle id="bRing" cx="42" cy="42" r="35" fill="none" stroke="url(#hg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 220"/></svg><b id="bPct">0%</b></div>
-    <div><h2 id="bTitle">Binder</h2><div class="stats" id="bSub"></div></div>
-  </div>
-  <div class="chips" id="bFilter"></div>
-  <div class="row" style="margin-bottom:10px"><button class="btn alt" id="bPrices" style="flex:1">Update prices for this list</button></div>
-  <div id="bPages"></div>
-</section>
-
 <section class="view" id="v-search">
-  <h2>Find cards</h2>
-  <p class="sub">Searches the TCGdex card database live. Type an English Pokémon name and the Japanese and Chinese names are filled in for you.</p>
-  <form class="row" id="sForm">
-    <div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="sQ" placeholder="e.g. Gengar, Charizard ex, Umbreon" autocomplete="off" enterkeyhint="search"></div>
+  <div class="shead">
+    <h2>Add cards</h2>
+    <button class="target" id="target">Adding to <b id="tName"></b><svg class="i" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 10l5 5 5-5"/></svg></button>
+  </div>
+  <form class="srow" id="sForm">
+    <div class="sicon" style="flex:1"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="sQ" placeholder="Gengar, Charizard ex, Umbreon…" autocomplete="off" enterkeyhint="search"></div>
     <button class="btn">Search</button>
   </form>
-  <div class="chips" id="sLangs"></div>
-  <div class="msg" id="sMsg"></div>
-  <div class="row" id="sAllRow" style="display:none;margin-bottom:10px"><button class="btn alt" id="sAll" style="flex:1"></button></div>
+  <div class="r2" id="sLangs" style="padding-top:10px"></div>
+  <div class="r2" id="recent" style="padding-top:6px"></div>
+  <div class="msg" id="sMsg" style="min-height:20px">Type an English name. Japanese and Chinese names are filled in for you.</div>
+  <div id="sAllRow" style="display:none;margin-bottom:10px"><button class="btn alt" id="sAll" style="width:100%"></button></div>
   <div class="res-grid" id="sRes"></div>
 
   <details id="manual">
     <summary>Add a card by hand</summary>
-    <p class="msg">For cards the database doesn't have yet (Simplified Chinese coverage is thin). Snap or pick a photo if you like.</p>
+    <p class="msg">For cards the database doesn't have, like most Simplified Chinese ones. Add a photo if you like.</p>
     <form class="form" id="mForm">
       <label>Card name<input class="in" id="mName" required placeholder="Gengar ex"></label>
-      <label>Set<input class="in" id="mSet" placeholder="宝可梦集换式卡牌 …"></label>
-      <div class="row"><label style="flex:1">Number<input class="in" id="mNum" placeholder="094/165"></label>
-      <label style="flex:1">Language<select class="in" id="mLang"></select></label></div>
-      <label>Release date<input class="in" type="date" id="mDate"></label>
+      <label>Set<input class="in" id="mSet" placeholder="Gem Pack Vol. 3"></label>
+      <div class="two"><label>Number<input class="in" id="mNum" placeholder="094/165"></label>
+      <label>Language<select class="in" id="mLang"></select></label></div>
+      <div class="two"><label>Version<input class="in" id="mVer" placeholder="Holo, reverse…"></label>
+      <label>Release date<input class="in" type="date" id="mDate"></label></div>
       <label>Photo<input class="in" type="file" accept="image/*" id="mPhoto"></label>
-      <button class="btn">Add to current list</button>
+      <button class="btn">Add to list</button>
     </form>
   </details>
 </section>
 
+<style>
+.lcard{position:relative;display:flex;align-items:center;gap:12px;padding:14px;background:linear-gradient(135deg,#ffffff0c,#ffffff04);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;width:100%;text-align:left}
+.lcard.on{border-color:#9d6bff88;box-shadow:0 0 22px #9d6bff2e}
+.lcard .lt{flex:1;min-width:0}
+.fan{position:relative;width:62px;height:62px;flex:none}
+.fan i{position:absolute;bottom:2px;width:34px;height:48px;border-radius:5px;background:var(--pocket) center/cover;border:1px solid #ffffff22;box-shadow:0 4px 10px #0009}
+.fan i:nth-child(1){left:2px;transform:rotate(-12deg)}.fan i:nth-child(2){left:14px;transform:rotate(0);z-index:1;bottom:6px}.fan i:nth-child(3){left:26px;transform:rotate(12deg)}
+.lcard b{display:block;font:700 17px/1.2 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcard small{color:var(--dim);font-size:13px}
+.mini{height:5px;border-radius:5px;background:#ffffff12;margin-top:8px;overflow:hidden}.mini i{display:block;height:100%;background:var(--holo);border-radius:5px}
+.lcard .ib{width:40px;height:40px;border-radius:12px}
+.prules{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;margin-top:10px}.prules input{text-align:right}
+.acts{display:grid;gap:8px;margin-top:12px}
+textarea.in{min-height:110px;font-size:13px}
+</style>
 <section class="view" id="v-lists">
-  <h2>Your lists</h2>
-  <p class="sub">Make one binder per collection and one hit list per trip. Everything saves on this phone.</p>
+  <div class="shead"><h2>Your lists</h2><p class="msg" style="margin-bottom:14px">Tap a list to open it. Everything is saved on this phone.</p></div>
   <div id="lsBox"></div>
-  <button class="btn" id="newList2" style="width:100%">New list</button>
+  <button class="btn" id="newList" style="width:100%">New list</button>
   <details>
     <summary>Starter sets</summary>
-    <p class="msg">Every English and Japanese card of that Pokémon in the database, one pocket per version (holo, reverse holo, 1st Edition, stamped), plus English cards where it makes a cameo in the art, in release order. Adding it again only fills in cards that aren't already in the list, and never changes ones you've checked off.</p>
+    <p class="msg">Every English and Japanese card of that Pokémon in the database, one pocket per version (holo, reverse holo, 1st Edition, stamped), plus English cameo cards, in release order. Adding again only fills in what's missing and never touches what you've checked off.</p>
     <div class="acts" id="starters"></div>
   </details>
   <details>
     <summary>Price rules</summary>
-    <p class="msg">The most you'll pay is the market price, times your cap, times the condition's share. These are common rules of thumb for raw cards; change them to fit how you buy.</p>
+    <p class="msg">The most you'll pay is the market price, times your cap, times the condition's share. These are common rules of thumb for ungraded cards; change them to suit how you buy.</p>
     <div class="prules" id="prules"></div>
   </details>
   <details>
-    <summary>Back up or move to another device</summary>
-    <p class="msg">Your lists live in this browser only. Copy a backup now and then and keep it in Notes.</p>
+    <summary>Back up or move to another phone</summary>
+    <p class="msg">Lists live in this browser only. Copy a backup now and then and keep it in Notes.</p>
     <div class="acts"><button class="btn alt" id="bkCopy">Copy backup</button></div>
     <textarea class="in" id="bkTxt" placeholder="Paste a backup here to restore it" style="margin-top:8px"></textarea>
     <div class="acts"><button class="btn alt" id="bkLoad">Restore from pasted backup</button></div>
@@ -197,14 +241,52 @@ textarea.in{min-height:120px;font-size:13px}
 </section>
 </main>
 
+<style>
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:9;display:grid;grid-template-columns:repeat(3,1fr);width:min(92vw,380px);background:#17122acc;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff18;border-radius:22px;padding:6px;box-shadow:0 12px 40px #000a}
+.tabs button{background:none;border:0;border-radius:16px;padding:7px 0 6px;font:600 12px var(--disp);letter-spacing:.4px;color:var(--dim);min-height:52px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:background .2s,color .2s}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:#fff;background:linear-gradient(135deg,#9d6bff55,#3fe0ff33);box-shadow:inset 0 0 0 1px #ffffff22}
+.sheet{position:fixed;inset:0;z-index:20;background:#05030acc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sh{background:linear-gradient(180deg,#1d1730,#120e1c);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:94vh;overflow:auto;border:1px solid #ffffff14;border-bottom:0;animation:up .25s ease-out;overscroll-behavior:contain}
+.sh::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#ffffff30;margin:0 auto 12px}
+.sh h3{margin:0;font:700 24px/1.1 var(--disp)}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 14px}
+.stage .ib{width:40px;height:40px;border-radius:50%;background:#ffffff10}
+.stage .ib:disabled{opacity:.25}
+.holo{position:relative;width:min(58vw,240px);border-radius:14px;overflow:hidden;aspect-ratio:63/88;background:var(--pocket);transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .1s;box-shadow:0 20px 50px #000c,0 0 40px #9d6bff44}
+.holo img{width:100%;height:100%;object-fit:cover;display:block}
+.holo .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;color:var(--dim);font:600 15px var(--disp)}
+.holo::after{content:"";position:absolute;inset:0;background:var(--holo);background-size:250% 250%;background-position:var(--hx,50%) var(--hy,50%);mix-blend-mode:color-dodge;opacity:.26;pointer-events:none}
+.holo::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(circle at var(--hx,50%) var(--hy,30%),#ffffff55,#0000 45%);mix-blend-mode:overlay;pointer-events:none}
+.meta{color:var(--dim);font-size:14px;margin:6px 0 0}
+.pills2{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mainact{display:grid;grid-template-columns:1fr 48px;gap:8px;margin:14px 0 4px}
+.mainact .btn{min-height:52px;font-size:16px}
+.pbox{background:#ffffff06;border:1px solid #ffffff12;border-radius:16px;padding:12px 14px;margin:12px 0}
+.pbox h4{margin:0;font:700 14px var(--disp);letter-spacing:.6px;color:var(--gold)}
+.ptab{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:15px}
+.ptab td{padding:9px 2px;border-bottom:1px solid #ffffff0f}.ptab tr:last-child td{border-bottom:0}
+.ptab td:last-child{text-align:right;font:700 17px var(--disp);white-space:nowrap;color:var(--gold)}
+.ptab tr.mk td{color:var(--dim);font-size:13px}.ptab tr.mk td:last-child{color:var(--ink);font:600 15px var(--disp)}
+.cd{display:inline-block;min-width:38px;font:700 11px var(--disp);padding:2px 6px;border-radius:6px;background:#ffffff10;margin-right:8px;text-align:center}
+.plinks{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.plinks a{color:var(--ink);background:#ffffff0a;border:1px solid #ffffff18;border-radius:12px;padding:9px 12px;text-decoration:none;font-size:13px;font-weight:500}
+.row{display:flex;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(8px);background:#1d1730;border:1px solid #ffffff22;padding:6px 6px 6px 18px;min-height:46px;border-radius:999px;font-size:14px;font-weight:500;z-index:30;opacity:0;transition:all .2s;pointer-events:none;box-shadow:0 10px 30px #000a;white-space:nowrap;display:flex;align-items:center;gap:10px;max-width:94vw}
+.toast span{overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{border:0;background:#ffffff14;color:var(--cy);font:700 14px var(--disp);border-radius:999px;padding:0 14px;min-height:34px}
+.toast:not(.undo){padding-right:18px}.toast:not(.undo) button{display:none}
+</style>
 <nav class="tabs">
   <button data-v="binder" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M13 8h4M13 12h4"/></svg>Binder</button>
-  <button data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
+  <button data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Add cards</button>
   <button data-v="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Lists</button>
 </nav>
-
-<div class="sheet" id="sheet"><div class="sh" id="sh"></div></div>
-<div class="toast" id="toast"></div>
+<div class="sheet" id="sheet"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">Undo</button></div>
 
 <script>
 {
@@ -222,6 +304,15 @@ const KEY = 'hitlistBinder.v1';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
+const IC = {
+  grid: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>',
+  rows: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="5" height="6" rx="1"/><rect x="3" y="14" width="5" height="6" rx="1"/><path d="M11 6h10M11 9h6M11 16h10M11 19h6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  left: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  right: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
+  trash: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  more: '<svg class="i" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
+};
 
 let S;
 function load() {
@@ -270,10 +361,17 @@ function addSeed(l, only, from) {
   for (const c of (from || GENGAR)) if (!have.has(c.k) && (!only || only(c))) { l.cards.push({...c, got: false, note: ''}); n++; }
   return n;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save — storage may be full'); } }
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save. Storage may be full.'); } }
 const cur = () => S.lists.find(l => l.id === S.cur) || S.lists[0];
 
-function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
+let undoFn = null;
+function toast(t, undo) {
+  $('#toastT').textContent = t; undoFn = undo || null;
+  const el = $('#toast'); el.classList.toggle('undo', !!undo); el.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.classList.remove('on'); undoFn = null; }, undo ? 4500 : 2000);
+}
+$('#toastU').onclick = () => { if (undoFn) { const f = undoFn; undoFn = null; f(); } $('#toast').classList.remove('on'); };
 
 /* ---------- ordering ---------- */
 const setOf = id => id.slice(0, id.lastIndexOf('-'));
@@ -302,8 +400,9 @@ function market(c) {
   if (p.eur) return {v: p.eur, cur: '€', src: 'Cardmarket trend (euros)'};
   return null;
 }
-const money = (cur, v) => cur + (v < 20 ? v.toFixed(2) : Math.round(v));
+const money = (cur, v) => cur + (v < 20 ? v.toFixed(2) : Math.round(v).toLocaleString());
 const maxFor = (m, cond) => m.v * (S.cap / 100) * ((S.pct[cond] ?? 100) / 100);
+const nmMax = c => { const m = market(c); return m ? money(m.cur, maxFor(m, 'NM')) : ''; };
 async function fetchPrice(c) {
   if (!c.id) return false;
   const r = await fetch(API + c.lang + '/cards/' + encodeURIComponent(c.id));
@@ -315,16 +414,20 @@ async function fetchPrice(c) {
   c.price = {usd, eur, at: new Date().toLocaleDateString()};
   return Object.keys(usd).length > 0 || !!eur;
 }
+let pricing = false;
 async function updatePrices() {
+  if (pricing) return;
   const l = cur(), todo = l.cards.filter(c => c.id);
   if (!todo.length) return toast('No database cards in this list yet');
-  const btn = $('#bPrices'); let done = 0, found = 0, failed = 0;
-  btn.disabled = true;
+  pricing = true; let done = 0, found = 0, failed = 0;
   const q = todo.slice(), memo = new Map();
-  const worker = async () => { while (q.length) { const c = q.shift(); try { const mk = c.lang + ':' + c.id; if (!memo.has(mk)) memo.set(mk, fetchPrice(c).then(() => c.price)); const p = await memo.get(mk); c.price = p; if (p && (Object.keys(p.usd).length || p.eur)) found++; } catch (e) { failed++; } done++; btn.textContent = `Updating prices… ${done} / ${todo.length}`; } };
+  const paint = () => { const b = $('#priceBtn'); if (b) b.innerHTML = `Prices <b>${done}/${todo.length}</b>`; };
+  paint();
+  const worker = async () => { while (q.length) { const c = q.shift(); try { const mk = c.lang + ':' + c.id; if (!memo.has(mk)) memo.set(mk, fetchPrice(c).then(() => c.price)); const p = await memo.get(mk); c.price = p; if (p && (Object.keys(p.usd).length || p.eur)) found++; } catch (e) { failed++; } done++; paint(); } };
   await Promise.all([worker(), worker(), worker(), worker()]);
-  save(); btn.disabled = false; btn.textContent = 'Update prices for this list'; renderBinder();
-  toast(failed === todo.length ? "Couldn't reach prices — check signal" : `Prices found for ${found} of ${todo.length}`);
+  l.pricedAt = new Date().toLocaleDateString();
+  pricing = false; save(); renderBinder();
+  toast(failed === todo.length ? "Couldn't reach prices. Check your signal." : `Prices found for ${found} of ${todo.length}`);
 }
 function renderRules() {
   $('#prules').innerHTML = `<label for="pcap">Cap (% of market)</label><input class="in" id="pcap" type="number" inputmode="numeric" value="${esc(S.cap)}">` +
@@ -332,107 +435,154 @@ function renderRules() {
 }
 
 /* ---------- binder ---------- */
-let bFilter = 'all', bPage = 0;
-function renderBinder() {
-  const l = cur();
-  $('#bTitle').textContent = l.name;
-  const got = l.cards.filter(c => c.got).length;
-  const pct = l.cards.length ? Math.round(got / l.cards.length * 100) : 0;
-  $('#bPct').innerHTML = `${pct}%<small>complete</small>`;
-  $('#bRing').setAttribute('stroke-dasharray', `${(l.cards.length ? got / l.cards.length : 0) * 219.9} 220`);
-  const budget = l.cards.filter(c => !c.got).reduce((s, c) => { const m = market(c); return m && m.cur === '$' ? s + maxFor(m, 'NM') : s; }, 0);
-  $('#bSub').innerHTML = l.cards.length ? `<span class="stat"><b>${got}</b> got</span><span class="stat"><b>${l.cards.length - got}</b> to find</span>${budget ? `<span class="stat">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}` : '<span class="stat">Empty so far</span>';
-  const langsHere = [...new Set(l.cards.map(c => c.lang))];
-  const opts = [['all','All'],['need','Still need'],['got','Got']].concat(l.cards.some(c => c.cameo) ? [['cameo','Cameos']] : []).concat(langsHere.length > 1 ? langsHere.map(g => ['L:' + g, SHORT[g] || g]) : []);
-  $('#bFilter').innerHTML = opts.map(([k, t]) => `<button class="chip ${bFilter === k ? 'on' : ''}" data-f="${esc(k)}">${esc(t)}</button>`).join('');
+let bFilter = 'all', bChip = '', bFind = '', bPage = 0, shown = [];
+const isList = () => (S.view || 'binder') === 'list';
+function filtered(l) {
   let cards = sortCards(l.cards);
   if (bFilter === 'need') cards = cards.filter(c => !c.got);
   else if (bFilter === 'got') cards = cards.filter(c => c.got);
-  else if (bFilter === 'cameo') cards = cards.filter(c => c.cameo);
-  else if (bFilter.startsWith('L:')) cards = cards.filter(c => c.lang === bFilter.slice(2));
-  const box = $('#bPages');
-  if (!l.cards.length) {
-    box.innerHTML = `<div class="empty-state"><b>No cards in this list yet</b>Go to Search, look up a Pokémon, and tap cards to add them. “Add all” fills a whole binder at once.</div>`;
+  if (bChip === 'cameo') cards = cards.filter(c => c.cameo);
+  else if (bChip === 'priced') cards = cards.filter(c => market(c));
+  else if (bChip.startsWith('L:')) cards = cards.filter(c => c.lang === bChip.slice(2));
+  else if (bChip.startsWith('V:')) cards = cards.filter(c => (c.vt || 'other') === bChip.slice(2));
+  if (bFind) { const w = bFind.toLowerCase().split(/\s+/).filter(Boolean); cards = cards.filter(c => { const h = `${c.name} ${c.setName} ${c.num} ${c.date} ${c.v || ''} ${SHORT[c.lang] || ''} ${c.note || ''}`.toLowerCase(); return w.every(x => h.includes(x)); }); }
+  return cards;
+}
+function renderHeader() {
+  const l = cur(), got = l.cards.filter(c => c.got).length;
+  $('#swName').textContent = l.name;
+  $('#swSub').textContent = l.cards.length ? `${got} of ${l.cards.length} got` : 'Empty list';
+  $('#tName').textContent = l.name;
+}
+function renderBinder() {
+  renderHeader();
+  const l = cur(), n = l.cards.length, got = l.cards.filter(c => c.got).length;
+  $('#bBig').innerHTML = n ? (n - got ? `${(n - got).toLocaleString()}<small>still to find</small>` : `All ${n}<small>collected</small>`) : `0<small>cards yet</small>`;
+  const pct = n ? Math.round(got / n * 100) : 0;
+  $('#bPct').innerHTML = `${pct}%<small>complete</small>`;
+  $('#bRing').setAttribute('stroke-dasharray', `${(n ? got / n : 0) * 232.5} 233`);
+  const need = l.cards.filter(c => !c.got), budget = need.reduce((s, c) => { const m = market(c); return m && m.cur === '$' ? s + maxFor(m, 'NM') : s; }, 0);
+  $('#bStats').innerHTML = n ? `<span class="stat"><b>${got}</b> of ${n} got</span>${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}${l.cards.some(c => c.id) ? `<button class="stat btn-s" id="priceBtn">${pricing ? 'Updating…' : l.pricedAt ? `Prices from ${esc(l.pricedAt)} · <b>Refresh</b>` : '<b>Get prices</b>'}</button>` : ''}` : '<span class="stat">Empty so far</span>';
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.f === bFilter));
+  $('#viewBtn').innerHTML = isList() ? IC.grid : IC.rows;
+  $('#viewBtn').setAttribute('aria-label', isList() ? 'Show as binder pages' : 'Show as a list');
+  const langs = [...new Set(l.cards.map(c => c.lang))], vts = [...new Set(l.cards.map(c => c.vt).filter(Boolean))];
+  const chips = [].concat(langs.length > 1 ? langs.map(g => ['L:' + g, SHORT[g] || g]) : [], vts.length > 1 ? vts.map(v => ['V:' + v, {holo: 'Holo', reverse: 'Reverse', normal: 'Non-holo'}[v] || v]) : [], l.cards.some(c => c.cameo) ? [['cameo', 'Cameos']] : [], l.cards.some(c => market(c)) ? [['priced', 'Has price']] : []);
+  if (bChip && !chips.some(([k]) => k === bChip)) bChip = '';
+  $('#chips').innerHTML = chips.map(([k, t]) => `<button class="chip ${bChip === k ? 'on' : ''}" data-c="${esc(k)}">${esc(t)}</button>`).join('');
+  shown = filtered(l);
+  const box = $('#bBody');
+  $('#bCount').textContent = n && shown.length ? (shown.length === n ? `${n} cards · oldest first` : `Showing ${shown.length} of ${n}`) : '';
+  if (!n) { box.innerHTML = `<div class="empty-state"><b>Nothing here yet</b>Search for a Pokémon and tap cards to add them, or fill a whole binder from Lists → Starter sets.<br><button class="btn" data-go="search">Add cards</button></div>`; return; }
+  if (!shown.length) { box.innerHTML = `<div class="empty-state"><b>${bFilter === 'need' && !bChip && !bFind ? 'All done!' : 'No matches'}</b>${bFilter === 'need' && !bChip && !bFind ? 'Every card in this list is checked off.' : 'Try another filter or search.'}</div>`; return; }
+  if (isList()) {
+    box.innerHTML = `<div class="rows">${shown.map(rowc).join('')}</div>`;
     return;
   }
-  if (!cards.length) { box.innerHTML = `<div class="empty-state"><b>Nothing here</b>No cards match this filter.</div>`; return; }
   const pages = [];
-  for (let i = 0; i < cards.length; i += 9) pages.push(cards.slice(i, i + 9));
-  bPage = Math.min(bPage, pages.length - 1);
+  for (let i = 0; i < shown.length; i += 9) pages.push(shown.slice(i, i + 9));
+  bPage = Math.max(0, Math.min(bPage, pages.length - 1));
+  const yr = p => { const a = (p[0].date || '').slice(0, 4), b = (p[p.length - 1].date || '').slice(0, 4); return a && b && a !== b ? `${a}–${b}` : a || b; };
   box.innerHTML = `<div class="pages" id="pg">${pages.map((p, pi) => `<div class="page"><div class="grid">${
-    p.map(c => pocket(c)).join('') + '<div class="pk empty"></div>'.repeat(9 - p.length)
-  }</div><div class="pn"><span>Page ${pi + 1} of ${pages.length}</span><span>${esc(p[0].date ? p[0].date.slice(0, 4) : '')}${p[p.length - 1].date && p[p.length - 1].date.slice(0, 4) !== (p[0].date || '').slice(0, 4) ? '–' + esc(p[p.length - 1].date.slice(0, 4)) : ''}</span></div></div>`).join('')}</div>
-  ${pages.length > 1 ? `<div class="dots" id="dots">${pages.length <= 30 ? pages.map(() => '<i></i>').join('') : ''}</div><div class="nav"><button id="pPrev" aria-label="Previous page">‹ Prev</button><button id="pNext" aria-label="Next page">Next ›</button></div>` : ''}`;
+    p.map(pocket).join('') + '<div class="pk empty"></div>'.repeat(9 - p.length)
+  }</div><div class="pn"><span>Page ${pi + 1} of ${pages.length}</span><span>${esc(yr(p))}</span></div></div>`).join('')}</div>
+  ${pages.length > 1 ? `<div class="nav"><button id="pPrev" aria-label="Previous page">${IC.left}</button><select class="pgsel" id="pgSel" aria-label="Jump to page">${pages.map((p, i) => `<option value="${i}">Page ${i + 1} · ${esc(yr(p))}</option>`).join('')}</select><button id="pNext" aria-label="Next page">${IC.right}</button></div>` : ''}
+  <div class="hint">Tap a card for details · press and hold to check it off</div>`;
   const pg = $('#pg');
-  const dots = () => document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', i === bPage));
-  requestAnimationFrame(() => { pg.scrollLeft = bPage * (pg.clientWidth + 14); dots(); });
-  pg.addEventListener('scroll', () => { const n = Math.round(pg.scrollLeft / (pg.clientWidth + 14)); if (n !== bPage) { bPage = n; dots(); } }, {passive: true});
+  const sync = () => { const s = $('#pgSel'); if (s) s.value = bPage; };
+  requestAnimationFrame(() => { pg.scrollLeft = bPage * (pg.clientWidth + 14); sync(); });
+  pg.addEventListener('scroll', () => { const k = Math.round(pg.scrollLeft / (pg.clientWidth + 14)); if (k !== bPage) { bPage = k; sync(); } }, {passive: true});
 }
 function pocket(c) {
-  const img = c.photo || c.img;
-  return `<button class="pk ${c.got ? 'got' : ''}" data-k="${esc(c.k)}" aria-label="${esc(c.name)} ${esc(c.setName)} ${esc(c.num)} ${esc(c.v || '')}${c.got ? ', got' : ''}">
+  const img = c.photo || c.img, m = !c.got && market(c), pr = m ? m.cur + Math.ceil(maxFor(m, 'NM')).toLocaleString() : '';
+  return `<button class="pk ${c.got ? 'got' : ''}" data-k="${esc(c.k)}" aria-label="${esc(c.name)}, ${esc(c.setName)} ${esc(c.num)} ${esc(c.v || '')}${c.got ? ', got' : ''}">
+    <div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
     ${img ? `<img loading="lazy" src="${esc(img)}" alt="" onerror="this.remove()">` : ''}
-    <div class="ph" ${img ? 'style="z-index:-1"' : ''}><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
-    ${c.vs ? `<span class="vt">${esc(c.vs)}</span>` : ''}
-    <span class="tag">${esc(SHORT[c.lang] || c.lang)} · ${esc(c.num)}${c.cameo ? ' · cameo' : ''}</span>
-    ${c.got ? '<span class="stamp">GOT</span>' : (() => { const m = market(c); return m ? `<span class="pr">≤${esc(money(m.cur, maxFor(m, 'NM')))}</span>` : ''; })()}</button>`;
+    <span class="vt">${esc(SHORT[c.lang] || c.lang)}${c.vs ? ' · ' + esc(c.vs) : ''}${c.cameo ? ' · cameo' : ''}</span>
+    <div class="foot"><span class="tag">#${esc(c.num)}</span>${pr ? `<span class="pr">≤${esc(pr)}</span>` : ''}</div>
+    ${c.got ? '<span class="stamp">GOT</span>' : ''}</button>`;
 }
-function go(d) { const pg = $('#pg'); if (!pg) return; bPage = Math.max(0, bPage + d); pg.scrollTo({left: bPage * (pg.clientWidth + 14), behavior: 'smooth'}); }
+function rowc(c) {
+  const img = c.photo || c.img, pr = !c.got && nmMax(c);
+  return `<div class="rowc ${c.got ? 'got' : ''}" data-k="${esc(c.k)}" role="button" tabindex="0">
+    <div class="th">${img ? `<img loading="lazy" src="${esc(img)}" alt="" onerror="this.remove()">` : ''}</div>
+    <div class="tx"><b>${esc(c.name)}</b><small>${esc(c.setName)} · #${esc(c.num)} · ${esc((c.date || '').slice(0, 4))}</small>
+      <div class="pills"><span class="pill">${esc(SHORT[c.lang] || c.lang)}</span>${c.v ? `<span class="pill h">${esc(c.vs || c.v)}</span>` : ''}${c.cameo ? '<span class="pill">Cameo</span>' : ''}${pr ? `<span class="pill g">≤${esc(pr)} NM</span>` : ''}</div></div>
+    <button class="ck ${c.got ? 'on' : ''}" data-ck="${esc(c.k)}" aria-label="${c.got ? 'Got it. Tap to mark as needed' : 'Check off'}" aria-pressed="${c.got}">${IC.check}</button></div>`;
+}
+function go(d) { const pg = $('#pg'); if (!pg) return; const max = pg.children.length - 1; bPage = Math.max(0, Math.min(max, bPage + d)); pg.scrollTo({left: bPage * (pg.clientWidth + 14), behavior: 'smooth'}); const s = $('#pgSel'); if (s) s.value = bPage; }
+function setGot(c, v) {
+  c.got = v; c.gotAt = v ? new Date().toLocaleDateString() : null; save();
+  if (navigator.vibrate) try { navigator.vibrate(v ? 18 : 8); } catch (e) {}
+}
+function quickToggle(k) {
+  const c = cur().cards.find(x => x.k === k); if (!c) return;
+  const was = c.got; setGot(c, !was); renderBinder();
+  const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el && !was) el.classList.add('pop');
+  toast(was ? `${c.name} is back on the list` : `Got ${c.name}${c.vs ? ' · ' + c.vs : ''}`, () => { setGot(c, was); renderBinder(); });
+}
 
 /* ---------- card sheet ---------- */
+function openSheet(html) { $('#sh').onclick = null; $('#sh').innerHTML = html; $('#sheet').classList.add('on'); $('#sh').scrollTop = 0; document.body.style.overflow = 'hidden'; }
+function closeSheet() { const n = $('#cNote'); if (n && openSheet.card) { openSheet.card.note = n.value.trim(); save(); } openSheet.card = null; $('#sheet').classList.remove('on'); document.body.style.overflow = ''; }
 function openCard(k) {
   const l = cur(), c = l.cards.find(x => x.k === k); if (!c) return;
+  if (openSheet.card && openSheet.card !== c) { const n = $('#cNote'); if (n) { openSheet.card.note = n.value.trim(); save(); } }
+  const i = shown.findIndex(x => x.k === k), prev = shown[i - 1], next = shown[i + 1];
   const big = c.photo || (c.img ? c.img.replace('/low.webp', '/high.webp') : '');
-  $('#sh').innerHTML = `${big ? `<div class="holo" id="holo"><img src="${esc(big)}" alt=""></div>` : ''}
+  openSheet(`<div class="stage">
+      <button class="ib" id="cPrev" aria-label="Previous card" ${prev ? '' : 'disabled'}>${IC.left}</button>
+      <div class="holo" id="holo">${big ? `<img src="${esc(big)}" alt="">` : `<div class="ph">${esc(c.name)}</div>`}</div>
+      <button class="ib" id="cNext" aria-label="Next card" ${next ? '' : 'disabled'}>${IC.right}</button>
+    </div>
     <h3>${esc(c.name)}</h3>
-    ${c.v ? `<div class="chip on" style="display:inline-block;margin:6px 0 4px;min-height:0;padding:4px 12px">${esc(c.v)}</div>` : ''}
-    <div class="kv">${c.cameo ? 'Gengar cameo · ' : ''}${esc(c.setName)} · #${esc(c.num)} · ${esc(LANGS[c.lang] || c.lang)}${c.date ? ' · ' + esc(c.date) : ''}</div>
+    <div class="pills2">${c.v ? `<span class="pill h">${esc(c.v)}</span>` : ''}${c.cameo ? '<span class="pill">Cameo</span>' : ''}<span class="pill">${esc(LANGS[c.lang] || c.lang)}</span></div>
+    <div class="meta">${esc(c.setName)} · #${esc(c.num)}${c.date ? ' · ' + esc(c.date) : ''}${c.got && c.gotAt ? ' · got ' + esc(c.gotAt) : ''}</div>
+    <div class="mainact"><button class="btn ${c.got ? 'alt' : 'gotb'}" id="cGot">${c.got ? 'Got it · tap to undo' : '✓ Got it'}</button><button class="btn red" id="cDel" aria-label="Remove from list" style="padding:0">${IC.trash}</button></div>
     <div id="cPrice"></div>
-    <label class="msg">Note (price, condition, who has it)</label>
-    <input class="in" id="cNote" value="${esc(c.note || '')}" placeholder="e.g. under $40, NM only">
-    <div class="acts">
-      <button class="btn ${c.got ? 'alt' : 'gotb'}" id="cGot">${c.got ? 'Mark as still needed' : '✓ Got it'}</button>
-      <button class="btn alt" id="cClose">Done</button>
-      <button class="btn red" id="cDel">Remove from list</button>
-    </div>`;
-  $('#sheet').classList.add('on');
+    <label class="msg" for="cNote" style="display:block;margin-bottom:6px">Note: price, condition, which table</label>
+    <input class="in" id="cNote" value="${esc(c.note || '')}" placeholder="Table 14 had it for $35">`);
+  openSheet.card = c;
   holoFx();
   paintPrice(c, 'idle');
-  if (!c.price && c.id && !(c.manual > 0)) { paintPrice(c, 'loading'); fetchPrice(c).then(() => { save(); paintPrice(c); }).catch(() => paintPrice(c, 'fail')); }
-  const finish = () => { c.note = $('#cNote').value.trim(); save(); $('#sheet').classList.remove('on'); renderBinder(); };
-  $('#cGot').onclick = () => { c.got = !c.got; c.gotAt = c.got ? new Date().toLocaleDateString() : null; finish(); toast(c.got ? 'Checked off' : 'Back on the list'); };
-  $('#cClose').onclick = finish;
-  $('#cDel').onclick = () => { l.cards = l.cards.filter(x => x !== c); save(); $('#sheet').classList.remove('on'); renderBinder(); toast('Removed'); };
+  if (!c.price && c.id && !(c.manual > 0)) { paintPrice(c, 'loading'); fetchPrice(c).then(() => { save(); if (openSheet.card === c) paintPrice(c); }).catch(() => { if (openSheet.card === c) paintPrice(c, 'fail'); }); }
+  if (prev) $('#cPrev').onclick = () => openCard(prev.k);
+  if (next) $('#cNext').onclick = () => openCard(next.k);
+  $('#cGot').onclick = () => { const was = c.got; setGot(c, !was); closeSheet(); renderBinder(); toast(was ? 'Back on the list' : `Got ${c.name}`, () => { setGot(c, was); renderBinder(); }); };
+  $('#cDel').onclick = () => { const idx = l.cards.indexOf(c); l.cards.splice(idx, 1); save(); closeSheet(); renderBinder(); toast(`Removed ${c.name}`, () => { l.cards.splice(idx, 0, c); save(); renderBinder(); }); };
 }
-
 function paintPrice(c, st) {
   const box = $('#cPrice'); if (!box) return;
   const m = market(c), vs = c.price && c.price.usd ? Object.keys(c.price.usd) : [];
   const q = encodeURIComponent(`${c.name} ${c.setName} ${c.num}`);
   let h = '<div class="pbox"><h4>PAY NO MORE THAN</h4>';
   if (m) {
-    h += `<table class="ptab"><tr class="mk"><td>Market (${esc(m.src)})</td><td>${esc(money(m.cur, m.v))}</td></tr>` +
+    h += `<table class="ptab"><tr class="mk"><td>Market · ${esc(m.src)}</td><td>${esc(money(m.cur, m.v))}</td></tr>` +
       COND.map(([k, n]) => `<tr><td><span class="cd">${k}</span>${esc(n)}</td><td>${esc(money(m.cur, maxFor(m, k)))}</td></tr>`).join('') + '</table>';
-    if (vs.length > 1 && !(c.manual > 0)) h += `<div class="chips">${vs.map(v => `<button class="chip ${v === m.key ? 'on' : ''}" data-vr="${esc(v)}">${esc(VNAME[v] || v)}</button>`).join('')}</div>`;
-    if (c.price && !(c.manual > 0)) h += `<p class="msg" style="margin:4px 0">Prices from ${esc(c.price.at)}. Raw (ungraded) card prices. Check sold listings for pricey cards.</p>`;
+    if (vs.length > 1 && !(c.manual > 0)) h += `<div class="r2">${vs.map(v => `<button class="chip ${v === m.key ? 'on' : ''}" data-vr="${esc(v)}">${esc(VNAME[v] || v)}</button>`).join('')}</div>`;
+    if (c.price && !(c.manual > 0)) h += `<p class="msg" style="margin:6px 0 0">Prices from ${esc(c.price.at)}, ungraded. Check sold listings before a big buy.</p>`;
   } else {
-    h += `<p class="msg">${st === 'loading' ? 'Looking up the market price…' : st === 'fail' ? "Couldn't reach prices. Check your signal, or type a market price below." : 'No market price on file for this card. Japanese and Chinese cards often have none, so check sold listings and type one in below.'}</p>`;
+    h += `<p class="msg">${st === 'loading' ? 'Looking up the market price…' : st === 'fail' ? "Couldn't reach prices. Check your signal, or type a market price below." : 'No market price on file. Japanese and Chinese cards often have none, so check sold listings and type one in.'}</p>`;
   }
-  h += `<div class="row"><input class="in" id="cMan" type="number" step="0.01" inputmode="decimal" placeholder="Your market price ($)" value="${c.manual > 0 ? esc(c.manual) : ''}">${c.id ? '<button class="btn alt" id="cRef" aria-label="Refresh price">↻</button>' : ''}</div>
+  h += `<div class="row" style="margin-top:10px"><input class="in" id="cMan" type="number" step="0.01" inputmode="decimal" placeholder="Your market price ($)" value="${c.manual > 0 ? esc(c.manual) : ''}" style="flex:1">${c.id ? '<button class="btn alt" id="cRef" aria-label="Refresh price" style="padding:0 16px">↻</button>' : ''}</div>
     <div class="plinks"><a href="https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">eBay sold</a><a href="https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(c.name + ' ' + c.setName)}" target="_blank" rel="noopener">TCGplayer</a><a href="https://www.pricecharting.com/search-products?q=${q}&type=prices" target="_blank" rel="noopener">PriceCharting</a></div></div>`;
   box.innerHTML = h;
   box.querySelectorAll('[data-vr]').forEach(b => b.onclick = () => { c.vr = b.dataset.vr; save(); paintPrice(c); });
   $('#cMan').onchange = e => { const v = parseFloat(e.target.value); c.manual = v > 0 ? Math.round(v * 100) / 100 : null; save(); paintPrice(c); };
   const rf = $('#cRef'); if (rf) rf.onclick = () => { paintPrice(c, 'loading'); const keep = c.price; c.price = null; fetchPrice(c).then(() => { save(); paintPrice(c); toast('Price updated'); }).catch(() => { c.price = keep; paintPrice(c, 'fail'); }); };
 }
-
 function holoFx() {
   const h = $('#holo'); if (!h || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const set = (x, y) => { h.style.setProperty('--ry', ((x - .5) * 18).toFixed(1) + 'deg'); h.style.setProperty('--rx', ((.5 - y) * 18).toFixed(1) + 'deg'); h.style.setProperty('--hx', (x * 100).toFixed(0) + '%'); h.style.setProperty('--hy', (y * 100).toFixed(0) + '%'); };
-  const mv = e => { const r = h.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; set(Math.min(1, Math.max(0, (p.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (p.clientY - r.top) / r.height))); };
+  const set = (g, x, y) => { g.style.setProperty('--ry', ((x - .5) * 18).toFixed(1) + 'deg'); g.style.setProperty('--rx', ((.5 - y) * 18).toFixed(1) + 'deg'); g.style.setProperty('--hx', (x * 100).toFixed(0) + '%'); g.style.setProperty('--hy', (y * 100).toFixed(0) + '%'); };
+  const cl = v => Math.min(1, Math.max(0, v));
+  const mv = e => { const r = h.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; set(h, cl((p.clientX - r.left) / r.width), cl((p.clientY - r.top) / r.height)); };
   h.addEventListener('pointermove', mv); h.addEventListener('touchmove', mv, {passive: true});
-  h.addEventListener('pointerleave', () => set(.5, .5));
-  if (!holoFx.tilt) { holoFx.tilt = true; addEventListener('deviceorientation', e => { const g = $('#holo'); if (!g || e.gamma == null) return; const x = Math.min(1, Math.max(0, .5 + e.gamma / 60)), y = Math.min(1, Math.max(0, .5 + (e.beta - 45) / 60)); g.style.setProperty('--ry', ((x - .5) * 18).toFixed(1) + 'deg'); g.style.setProperty('--rx', ((.5 - y) * 18).toFixed(1) + 'deg'); g.style.setProperty('--hx', (x * 100).toFixed(0) + '%'); g.style.setProperty('--hy', (y * 100).toFixed(0) + '%'); }); }
+  h.addEventListener('pointerleave', () => set(h, .5, .5));
+  if (!holoFx.tilt) {
+    holoFx.tilt = true;
+    const on = () => addEventListener('deviceorientation', e => { const g = $('#holo'); if (!g || e.gamma == null) return; set(g, cl(.5 + e.gamma / 60), cl(.5 + (e.beta - 45) / 60)); });
+    try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') on(); }).catch(() => {}); else on(); } catch (e) {}
+  }
 }
 
 /* ---------- search ---------- */
@@ -447,6 +597,7 @@ function localName(q, lang) {
 }
 async function search(q) {
   q = q.trim(); if (!q) return;
+  S.recent = [q].concat((S.recent || []).filter(x => x.toLowerCase() !== q.toLowerCase())).slice(0, 8); save(); renderRecent();
   const langs = S.langs.length ? S.langs : ['en'];
   $('#sMsg').textContent = 'Searching ' + langs.map(g => SHORT[g]).join(', ') + '…';
   $('#sRes').innerHTML = ''; $('#sAllRow').style.display = 'none';
@@ -458,80 +609,111 @@ async function search(q) {
       if (!r.ok) throw new Error(r.status);
       const data = await r.json();
       if (!Array.isArray(data) || !data.length) { notes.push(`no ${SHORT[g]} results`); return []; }
-      return data.map(b => {
-        const sid = setOf(b.id), s = SETS[sid] || [];
-        return {k: g + ':' + b.id, id: b.id, lang: g, name: b.name, num: b.localId, set: sid, setName: s[1] || sid, date: s[0] || '', img: b.image ? b.image + '/low.webp' : ''};
-      });
+      return data.map(b => { const sid = setOf(b.id), s = SETS[sid] || []; return {k: g + ':' + b.id, id: b.id, lang: g, name: b.name, num: b.localId, set: sid, setName: s[1] || sid, date: s[0] || '', img: b.image ? b.image + '/low.webp' : ''}; });
     } catch (e) { notes.push(`${SHORT[g]} couldn't load (check signal)`); return []; }
   }));
   results = sortCards(all.flat());
-  $('#sMsg').textContent = `${results.length} card${results.length === 1 ? '' : 's'}, oldest first` + (notes.length ? ' · ' + notes.join(' · ') : '') + '. Tap to add or remove.';
+  $('#sMsg').textContent = results.length ? `${results.length} card${results.length === 1 ? '' : 's'}, oldest first` + (notes.length ? ' · ' + notes.join(' · ') : '') + '. Tap to add or remove.' : `Nothing found${notes.length ? ' · ' + notes.join(' · ') : ''}. Try another spelling, or add it by hand below.`;
   renderResults();
 }
+const inList = (l, k) => l.cards.some(c => c.k === k || c.base === k);
 function renderResults() {
-  const have = new Set(cur().cards.map(c => c.k));
-  $('#sRes').innerHTML = results.map(c => `<button class="pk ${have.has(c.k) ? 'in' : ''}" data-r="${esc(c.k)}" aria-label="${esc(c.name)} ${esc(c.setName)}">
+  const l = cur();
+  $('#sRes').innerHTML = results.map(c => { const h = inList(l, c.k); return `<button class="pk ${h ? 'has' : ''}" data-r="${esc(c.k)}" aria-label="${esc(c.name)}, ${esc(c.setName)}${h ? ', in list' : ''}">
+    <div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
     ${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="" onerror="this.remove()">` : ''}
-    <div class="ph" ${c.img ? 'style="z-index:-1"' : ''}><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
     <span class="tag">${esc(SHORT[c.lang])} · ${esc(c.setName)}</span>
-    <span class="add">${have.has(c.k) ? '✓' : '+'}</span></button>`).join('');
-  const missing = results.filter(c => !have.has(c.k)).length;
-  $('#sAllRow').style.display = results.length ? 'flex' : 'none';
-  $('#sAll').textContent = missing ? `Add all ${missing} to “${cur().name}”` : `All results are in “${cur().name}”`;
+    <span class="add">${h ? '✓' : '+'}</span></button>`; }).join('');
+  const missing = results.filter(c => !inList(l, c.k)).length;
+  $('#sAllRow').style.display = results.length ? 'block' : 'none';
+  $('#sAll').textContent = missing ? `Add all ${missing} to ${l.name}` : `All of these are in ${l.name}`;
+  $('#sAll').disabled = !missing;
 }
 function toggleResult(k) {
-  const l = cur(), i = l.cards.findIndex(c => c.k === k);
-  if (i >= 0) { l.cards.splice(i, 1); toast('Removed from ' + l.name); }
+  const l = cur();
+  if (inList(l, k)) { const gone = l.cards.filter(c => c.k === k || c.base === k); l.cards = l.cards.filter(c => !gone.includes(c)); toast('Removed from ' + l.name, () => { l.cards.push(...gone); save(); renderResults(); renderHeader(); }); }
   else { const c = results.find(r => r.k === k); l.cards.push({...c, got: false, note: ''}); toast('Added to ' + l.name); }
-  save(); renderResults();
+  save(); renderResults(); renderHeader();
 }
+function renderRecent() { $('#recent').innerHTML = (S.recent || []).length ? '<span class="msg" style="margin:0;align-self:center;flex:none">Recent</span>' + (S.recent || []).map(r => `<button class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('') : ''; }
 
 /* ---------- lists ---------- */
+function listPicker() {
+  openSheet(`<h3 style="margin-bottom:12px">Switch list</h3>${S.lists.map(l => { const g = l.cards.filter(c => c.got).length; return `<button class="lcard ${l.id === S.cur ? 'on' : ''}" data-pick="${esc(l.id)}">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div></button>`; }).join('')}<button class="btn alt" id="pkNew" style="width:100%">New list</button>`);
+  $('#sh').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { pick(b.dataset.pick); closeSheet(); } if (e.target.closest('#pkNew')) newList(); };
+}
+function pick(id) { S.cur = id; bPage = 0; bFilter = 'all'; bChip = ''; bFind = ''; $('#findQ').value = ''; save(); renderAll(); }
+function fan(l) { const im = l.cards.map(c => c.photo || c.img).filter(Boolean).slice(0, 3); return `<div class="fan" aria-hidden="true">${[0, 1, 2].map(i => `<i${im[i] ? ` style="background-image:url('${esc(im[i])}')"` : ''}></i>`).join('')}</div>`; }
 function renderLists() {
-  $('#listSel').innerHTML = S.lists.map(l => `<option value="${esc(l.id)}" ${l.id === S.cur ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
   $('#lsBox').innerHTML = S.lists.map(l => {
     const g = l.cards.filter(c => c.got).length;
-    return `<div class="li ${l.id === S.cur ? 'on' : ''}"><div><b>${esc(l.name)}</b><br><small>${g} / ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div>
-      <div class="row"><button class="btn alt" data-ren="${esc(l.id)}">Rename</button><button class="btn red" data-del="${esc(l.id)}" aria-label="Delete ${esc(l.name)}">✕</button></div></div>`;
+    return `<div class="lcard ${l.id === S.cur ? 'on' : ''}" data-open="${esc(l.id)}" role="button" tabindex="0">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div><button class="ib" data-menu="${esc(l.id)}" aria-label="Options for ${esc(l.name)}">${IC.more}</button></div>`;
   }).join('');
 }
 function ask(title, val, okText, cb, danger) {
-  $('#sh').innerHTML = `<h3>${esc(title)}</h3>${val !== null ? `<input class="in" id="aIn" value="${esc(val)}" style="margin-top:10px">` : ''}
-    <div class="acts"><button class="btn ${danger ? 'red' : ''}" id="aOk">${esc(okText)}</button><button class="btn alt" id="aNo">Cancel</button></div>`;
-  $('#sheet').classList.add('on');
-  const inp = $('#aIn'); if (inp) setTimeout(() => inp.focus(), 50);
-  $('#aOk').onclick = () => { const v = inp ? inp.value.trim() : true; $('#sheet').classList.remove('on'); if (v) cb(v); };
-  $('#aNo').onclick = () => $('#sheet').classList.remove('on');
+  openSheet(`<h3>${esc(title)}</h3>${val !== null ? `<input class="in" id="aIn" value="${esc(val)}" style="margin-top:12px">` : ''}
+    <div class="acts"><button class="btn ${danger ? 'red' : ''}" id="aOk">${esc(okText)}</button><button class="btn alt" id="aNo">Cancel</button></div>`);
+  $('#sh').onclick = null;
+  const inp = $('#aIn'); if (inp) setTimeout(() => { inp.focus(); inp.select(); }, 60);
+  $('#aOk').onclick = () => { const v = inp ? inp.value.trim() : true; closeSheet(); if (v) cb(v); };
+  $('#aNo').onclick = closeSheet;
 }
-function newList() { ask('Name your new list', 'Hit list — ' + new Date().toLocaleDateString(), 'Create', v => { const l = {id: uid(), name: v, kind: 'list', cards: []}; S.lists.push(l); S.cur = l.id; save(); renderAll(); toast('Created ' + v); }); }
+function listMenu(id) {
+  const l = S.lists.find(x => x.id === id);
+  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
+  $('#sh').onclick = null;
+  $('#lmNo').onclick = closeSheet;
+  $('#lmRen').onclick = () => ask('Rename list', l.name, 'Save', v => { l.name = v; save(); renderAll(); });
+  $('#lmReset').onclick = () => ask(`Uncheck all ${l.cards.filter(c => c.got).length} cards in ${l.name}?`, null, 'Uncheck all', () => { const was = l.cards.filter(c => c.got); was.forEach(c => c.got = false); save(); renderAll(); toast('All unchecked', () => { was.forEach(c => c.got = true); save(); renderAll(); }); }, true);
+  $('#lmDel').onclick = () => { if (S.lists.length < 2) { closeSheet(); return toast('Keep at least one list'); } ask(`Delete ${l.name} and its ${l.cards.length} cards?`, null, 'Delete', () => { const at = S.lists.indexOf(l); S.lists.splice(at, 1); if (S.cur === l.id) S.cur = S.lists[0].id; save(); renderAll(); toast(`Deleted ${l.name}`, () => { S.lists.splice(at, 0, l); save(); renderAll(); }); }, true); };
+}
+function newList() { ask('Name your new list', 'Hit list ' + new Date().toLocaleDateString(), 'Create', v => { const l = {id: uid(), name: v, kind: 'list', cards: []}; S.lists.push(l); pick(l.id); toast('Created ' + v); }); }
 function renderAll() { renderLists(); renderBinder(); if (results.length) renderResults(); }
+function show(v) {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  if (v === 'binder') renderBinder(); if (v === 'search') { renderHeader(); if (results.length) renderResults(); } if (v === 'lists') renderLists();
+  window.scrollTo(0, 0);
+}
 
 /* ---------- events ---------- */
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
-  if (b.dataset.v === 'binder') renderBinder(); if (b.dataset.v === 'search' && results.length) renderResults();
-  window.scrollTo(0, 0);
-});
-$('#listSel').onchange = e => { S.cur = e.target.value; bPage = 0; bFilter = 'all'; save(); renderAll(); };
-$('#bPrices').onclick = updatePrices;
-$('#starters').innerHTML = Object.keys(STARTERS).map(n => `<button class="btn alt" data-st="${n}">Add the ${n} set to the current list</button>`).join('');
-$('#starters').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; const nm = b.dataset.st, n = addSeed(cur(), null, STARTERS[nm]); save(); renderAll(); toast(n ? `Added ${n} ${nm} cards to ${cur().name}` : `All ${nm} cards are already in this list`); };
-$('#prules').oninput = e => { const v = parseFloat(e.target.value); if (!(v >= 0)) return; if (e.target.id === 'pcap') S.cap = v; else if (e.target.dataset.c) S.pct[e.target.dataset.c] = v; save(); };
-$('#newList').onclick = newList; $('#newList2').onclick = newList;
-$('#bFilter').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { bFilter = b.dataset.f; bPage = 0; renderBinder(); } };
-$('#bPages').onclick = e => {
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
+$('#switch').onclick = listPicker; $('#target').onclick = listPicker;
+$('#goSearch').onclick = () => { show('search'); setTimeout(() => $('#sQ').focus(), 50); };
+$('#seg').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { bFilter = b.dataset.f; bPage = 0; renderBinder(); } };
+$('#chips').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { bChip = bChip === b.dataset.c ? '' : b.dataset.c; bPage = 0; renderBinder(); } };
+$('#viewBtn').onclick = () => { S.view = isList() ? 'binder' : 'list'; save(); renderBinder(); };
+$('#findBtn').onclick = () => { const f = $('#findBox'), on = !f.classList.contains('on'); f.classList.toggle('on', on); $('#findBtn').classList.toggle('on', on); if (on) $('#findQ').focus(); else { $('#findQ').value = ''; bFind = ''; renderBinder(); } };
+$('#findQ').oninput = e => { bFind = e.target.value.trim(); bPage = 0; renderBinder(); };
+$('#bStats').onclick = e => { if (e.target.closest('#priceBtn')) updatePrices(); };
+let press = null;
+const bb = $('#bBody');
+bb.addEventListener('pointerdown', e => { const p = e.target.closest('.pk[data-k]'); if (!p) return; press = {k: p.dataset.k, x: e.clientX, y: e.clientY, fired: false}; press.t = setTimeout(() => { if (press) { press.fired = true; quickToggle(press.k); } }, 480); });
+bb.addEventListener('pointermove', e => { if (press && (Math.abs(e.clientX - press.x) > 10 || Math.abs(e.clientY - press.y) > 10)) { clearTimeout(press.t); press = null; } });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bb.addEventListener(ev, () => { if (press && !press.fired) clearTimeout(press.t); }));
+bb.addEventListener('contextmenu', e => { if (e.target.closest('.pk')) e.preventDefault(); });
+bb.onclick = e => {
   if (e.target.closest('#pPrev')) return go(-1);
   if (e.target.closest('#pNext')) return go(1);
-  const p = e.target.closest('[data-k]'); if (p) openCard(p.dataset.k);
+  const gs = e.target.closest('[data-go]'); if (gs) return show(gs.dataset.go);
+  const ck = e.target.closest('[data-ck]'); if (ck) return quickToggle(ck.dataset.ck);
+  const p = e.target.closest('[data-k]');
+  if (p) { if (press && press.fired && press.k === p.dataset.k) { press = null; return; } press = null; openCard(p.dataset.k); }
 };
-$('#sheet').onclick = e => { if (e.target.id === 'sheet') { const n = $('#cNote'); if (n) $('#cClose').click(); else $('#sheet').classList.remove('on'); } };
+bb.onchange = e => { if (e.target.id === 'pgSel') { bPage = +e.target.value; const pg = $('#pg'); pg.scrollTo({left: bPage * (pg.clientWidth + 14), behavior: 'smooth'}); } };
+bb.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.rowc')) openCard(e.target.dataset.k); };
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+document.addEventListener('keydown', e => {
+  if ($('#sheet').classList.contains('on')) { if (e.key === 'Escape') closeSheet(); if (openSheet.card && e.key === 'ArrowLeft' && !e.target.matches('input')) $('#cPrev')?.click(); if (openSheet.card && e.key === 'ArrowRight' && !e.target.matches('input')) $('#cNext')?.click(); return; }
+  if ($('#v-binder').classList.contains('on') && !e.target.matches('input')) { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); }
+});
 $('#sForm').onsubmit = e => { e.preventDefault(); $('#sQ').blur(); search($('#sQ').value); };
 $('#sLangs').innerHTML = Object.keys(LANGS).map(g => `<button class="chip" data-l="${g}">${esc(LANGS[g])}</button>`).join('');
 const paintLangs = () => document.querySelectorAll('#sLangs .chip').forEach(c => c.classList.toggle('on', S.langs.includes(c.dataset.l)));
 $('#sLangs').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; const g = b.dataset.l; S.langs = S.langs.includes(g) ? S.langs.filter(x => x !== g) : S.langs.concat(g); save(); paintLangs(); };
+$('#recent').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { $('#sQ').value = b.dataset.q; search(b.dataset.q); } };
 $('#sRes').onclick = e => { const b = e.target.closest('[data-r]'); if (b) toggleResult(b.dataset.r); };
-$('#sAll').onclick = () => { const l = cur(), have = new Set(l.cards.map(c => c.k)); let n = 0; for (const c of results) if (!have.has(c.k)) { l.cards.push({...c, got: false, note: ''}); n++; } save(); renderResults(); toast(n ? `Added ${n} cards` : 'Nothing new to add'); };
+$('#sAll').onclick = () => { const l = cur(); const add = results.filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''})); l.cards.push(...add); save(); renderResults(); renderHeader(); toast(add.length ? `Added ${add.length} cards to ${l.name}` : 'Nothing new to add', add.length ? () => { l.cards = l.cards.filter(c => !add.includes(c)); save(); renderResults(); renderHeader(); } : null); };
 $('#mLang').innerHTML = Object.keys(LANGS).map(g => `<option value="${g}" ${g === 'zh-cn' ? 'selected' : ''}>${esc(LANGS[g])}</option>`).join('');
 function shrink(file) {
   return new Promise(res => {
@@ -543,20 +725,22 @@ function shrink(file) {
 }
 $('#mForm').onsubmit = async e => {
   e.preventDefault();
-  const photo = await shrink($('#mPhoto').files[0]);
-  const c = {k: 'manual:' + uid(), id: '', lang: $('#mLang').value, name: $('#mName').value.trim(), num: $('#mNum').value.trim(), set: $('#mSet').value.trim(), setName: $('#mSet').value.trim() || 'Custom', date: $('#mDate').value, img: '', photo, got: false, note: ''};
-  cur().cards.push(c); save(); e.target.reset(); toast('Added ' + c.name + ' to ' + cur().name); renderLists();
+  const photo = await shrink($('#mPhoto').files[0]), ver = $('#mVer').value.trim();
+  const c = {k: 'manual:' + uid(), id: '', lang: $('#mLang').value, name: $('#mName').value.trim(), num: $('#mNum').value.trim(), set: $('#mSet').value.trim(), setName: $('#mSet').value.trim() || 'Custom', date: $('#mDate').value, img: '', photo, v: ver, vs: ver.slice(0, 12), got: false, note: ''};
+  cur().cards.push(c); save(); e.target.reset(); toast(`Added ${c.name} to ${cur().name}`); renderHeader();
 };
 $('#lsBox').onclick = e => {
-  const r = e.target.closest('[data-ren]'), d = e.target.closest('[data-del]');
-  if (r) { const l = S.lists.find(x => x.id === r.dataset.ren); ask('Rename list', l.name, 'Save', v => { l.name = v; save(); renderAll(); }); }
-  if (d) { const l = S.lists.find(x => x.id === d.dataset.del); if (S.lists.length < 2) return toast('Keep at least one list'); ask(`Delete “${l.name}” and its ${l.cards.length} cards?`, null, 'Delete', () => { S.lists = S.lists.filter(x => x !== l); if (S.cur === l.id) S.cur = S.lists[0].id; save(); renderAll(); }, true); }
+  const m = e.target.closest('[data-menu]'); if (m) return listMenu(m.dataset.menu);
+  const o = e.target.closest('[data-open]'); if (o) { pick(o.dataset.open); show('binder'); }
 };
-$('#bkCopy').onclick = async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); toast('Backup copied — paste it into Notes'); } catch (e) { $('#bkTxt').value = t; $('#bkTxt').select(); toast('Select all and copy the text below'); } };
-$('#bkLoad').onclick = () => { try { const d = JSON.parse($('#bkTxt').value); if (!Array.isArray(d.lists)) throw 0; ask('Replace everything on this phone with the pasted backup?', null, 'Restore', () => { S = d; if (!S.pct) S.pct = {NM: 100, LP: 85, MP: 65, HP: 45, DMG: 30}; if (S.cap == null) S.cap = 100; save(); renderAll(); paintLangs(); renderRules(); toast('Restored'); }, true); } catch (e) { toast("That doesn't look like a backup"); } };
-document.addEventListener('keydown', e => { if ($('#v-binder').classList.contains('on') && !$('#sheet').classList.contains('on')) { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); } });
+$('#newList').onclick = newList;
+$('#starters').innerHTML = Object.keys(STARTERS).map(n => `<button class="btn alt" data-st="${n}">Add the ${n} set to the current list</button>`).join('');
+$('#starters').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; const nm = b.dataset.st, n = addSeed(cur(), null, STARTERS[nm]); save(); renderAll(); toast(n ? `Added ${n} ${nm} cards to ${cur().name}` : `All ${nm} cards are already in this list`); };
+$('#prules').oninput = e => { const v = parseFloat(e.target.value); if (!(v >= 0)) return; if (e.target.id === 'pcap') S.cap = v; else if (e.target.dataset.c) S.pct[e.target.dataset.c] = v; save(); };
+$('#bkCopy').onclick = async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); toast('Backup copied. Paste it into Notes.'); } catch (e) { $('#bkTxt').value = t; $('#bkTxt').select(); toast('Select all and copy the text below'); } };
+$('#bkLoad').onclick = () => { try { const d = JSON.parse($('#bkTxt').value); if (!Array.isArray(d.lists)) throw 0; ask('Replace everything on this phone with the pasted backup?', null, 'Restore', () => { S = d; if (!S.pct) S.pct = {NM: 100, LP: 85, MP: 65, HP: 45, DMG: 30}; if (S.cap == null) S.cap = 100; if (!S.langs) S.langs = ['en','ja','zh-cn']; save(); renderAll(); paintLangs(); renderRules(); renderRecent(); toast('Restored'); }, true); } catch (e) { toast("That doesn't look like a backup"); } };
 
-load(); paintLangs(); renderRules(); renderAll();
+load(); paintLangs(); renderRules(); renderRecent(); renderAll();
 }
 </script>
 </body>
