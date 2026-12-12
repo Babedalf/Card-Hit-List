@@ -10,7 +10,9 @@
 <meta name="theme-color" content="#0b0912">
 <title>Hit List Binder</title>
 <meta name="description" content="A Pokémon card hit list and binder: search every card, file them in release order on nine-pocket pages, check them off, and see the most to pay by condition.">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5fd2'/%3E%3Cstop offset='.5' stop-color='%239d6bff'/%3E%3Cstop offset='1' stop-color='%233fe0ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' fill='%230b0912'/%3E%3Crect x='46' y='30' width='88' height='120' rx='12' fill='url(%23g)'/%3E%3Cpath d='M90 62l8 20 21 2-16 14 5 21-18-11-18 11 5-21-16-14 21-2z' fill='%230b0912'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -122,6 +124,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
     <div class="ring"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="37" fill="none" stroke="#ffffff12" stroke-width="9"/><circle id="hRing" cx="44" cy="44" r="37" fill="none" stroke="url(#hg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 233"/></svg><b id="hPct">0%<small>overall</small></b></div>
     <div style="flex:1"><div class="hi" id="hHi"></div><div class="big" id="hBig"></div><div class="stats" id="hStats"></div></div>
   </div>
+  <div id="hInstall"></div>
   <div id="hNote"></div>
   <div id="hHot"></div>
   <div id="hRecent"></div>
@@ -1311,6 +1314,13 @@ $('#bkIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const 
 $('#bkCopy').onclick = async () => { const t = JSON.stringify(S); S.backupAt = Date.now(); save(); try { await navigator.clipboard.writeText(t); toast('Backup copied. Paste it into Notes.'); } catch (e) { $('#bkTxt').value = t; $('#bkTxt').select(); toast('Select all and copy the text below'); } };
 $('#bkLoad').onclick = () => restoreText($('#bkTxt').value);
 
+/* Android: offer "Install app" when Chrome says the site can be installed */
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const paintInstall = () => { const h = $('#hInstall'); if (h) h.innerHTML = installEvt && !standalone() ? '<div class="note" style="border-color:#3fe0ff66;background:#3fe0ff10"><div><b>Install the app</b>Opens full screen from your home screen, like any other app.</div><button class="btn" id="hInst" style="padding:0 16px">Install</button></div>' : ''; };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; paintInstall(); toast('Installed. Open it from your home screen.'); });
+document.addEventListener('click', async e => { if (!e.target.closest('#hInst') || !installEvt) return; const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (er) {} paintInstall(); });
 const net = () => { $('#offline').style.display = navigator.onLine === false ? 'block' : 'none'; };
 addEventListener('online', net); addEventListener('offline', net); net();
 load(); paintLangs(); renderRules(); renderRecent(); renderAll();

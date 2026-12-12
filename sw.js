@@ -1,6 +1,6 @@
 /* Keeps the app and card pictures on the phone so it opens with no signal. */
 const PAGE = 'hl-page-v1', IMG = 'hl-img-v1', API = 'hl-api-v1', LIB = 'hl-lib-v1';
-self.addEventListener('install', e => { e.waitUntil(caches.open(PAGE).then(c => c.addAll(['./'])).catch(() => {})); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(PAGE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'])).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 const isImg = u => /(^|\.)assets\.tcgdex\.net$|(^|\.)images\.pokemontcg\.io$/.test(u.hostname);
 self.addEventListener('fetch', e => {
