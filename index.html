@@ -551,9 +551,9 @@ async function saveOffline() {
   saving = false; renderBinder();
 }
 let pricing = false;
-async function updatePrices() {
+async function updatePrices(onlyOld) {
   if (pricing) return;
-  const l = cur(), todo = l.cards.filter(c => c.id);
+  const l = cur(), todo = l.cards.filter(c => c.id && (!onlyOld || (c.base && c.price && c.price.pv !== PV)));
   if (!todo.length) return toast('No database cards in this list yet');
   pricing = true; let done = 0, found = 0, failed = 0;
   const q = todo.slice(), memo = new Map();
@@ -563,6 +563,7 @@ async function updatePrices() {
   await Promise.all([worker(), worker(), worker(), worker()]);
   l.pricedAt = new Date().toLocaleDateString();
   pricing = false; save(); renderBinder();
+  if (onlyOld) { if (failed < todo.length) { const n = todo.length - failed; toast(`Updated prices for ${n} special version${n === 1 ? '' : 's'}`); }; return; }
   toast(failed === todo.length ? "Couldn't reach prices. Check your signal." : `Prices found for ${found} of ${todo.length}`);
 }
 function renderRules() {
@@ -615,6 +616,7 @@ function renderBinder() {
   if (!shown.length) { box.innerHTML = `<div class="empty-state"><b>${bFilter === 'need' && !bChip && !bFind ? 'All done!' : 'No matches'}</b>${bFilter === 'need' && !bChip && !bFind ? 'Every card in this list is checked off.' : 'Try another filter or search.'}</div>`; return; }
   if (isList()) {
     box.innerHTML = `<div class="rows" id="rows">${shown.map(rowc).join('')}</div>${manual(l) && shown.length > 1 ? '<div class="hint">Press and hold a card, then drag it to reorder</div>' : ''}`;
+    autoReprice(l);
     if (manual(l)) sortable($('#rows'), '.rowc', ks => { reorderSubset(l.cards, ks, c => c.k); save(); renderBinder(); renderHome(); });
     return;
   }
@@ -630,7 +632,14 @@ function renderBinder() {
   const pg = $('#pg');
   const sync = () => { const s = $('#pgSel'); if (s) s.value = bPage; };
   requestAnimationFrame(() => { pg.scrollLeft = bPage * (pg.clientWidth + 14); sync(); });
+  autoReprice(l);
   pg.addEventListener('scroll', () => { const k = Math.round(pg.scrollLeft / (pg.clientWidth + 14)); if (k !== bPage) { bPage = k; sync(); } }, {passive: true});
+}
+/* lists priced before each version had its own price get repriced once, quietly, when opened with signal */
+const repriced = new Set();
+function autoReprice(l) {
+  if (repriced.has(l.id) || pricing || navigator.onLine === false || !l.cards.some(c => c.base && c.price && c.price.pv !== PV)) return;
+  repriced.add(l.id); setTimeout(() => { if (cur() === l) updatePrices(true); }, 800);
 }
 function pocket(c) {
   const img = c.photo || c.img, m0 = !c.got && market(c), m = m0 && !m0.plain ? m0 : null, pr = m ? (m.est ? '~' : '') + m.cur + Math.ceil(maxFor(m, 'NM')).toLocaleString() : '';
