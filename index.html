@@ -262,6 +262,7 @@ summary{font:600 15px var(--disp);min-height:28px;cursor:pointer;letter-spacing:
   </form>
   <div class="r2" id="sLangs" style="padding-top:10px"></div>
   <div class="r2" id="recent" style="padding-top:6px"></div>
+  <div class="r2" id="sSort" style="padding-top:6px;display:none"></div>
   <div class="msg" id="sMsg" style="min-height:20px">Type an English name. Japanese and Chinese names are filled in for you. Tap a card to see its prices, or + to add it.</div>
   <div id="sAllRow" style="display:none;margin-bottom:10px"><button class="btn alt" id="sAll" style="width:100%"></button></div>
   <div class="res-grid" id="sRes"></div>
@@ -1196,18 +1197,46 @@ async function search(q, fromScan) {
       return data.map(b => { const sid = setOf(b.id), s = SETS[sid] || []; return {k: g + ':' + b.id, id: b.id, lang: g, name: b.name, num: b.localId, set: sid, setName: s[1] || sid, date: s[0] || '', img: b.image ? b.image + '/low.webp' : ''}; });
     } catch (e) { notes.push(navigator.onLine === false ? `${SHORT[g]}: you're offline` : `${SHORT[g]} couldn't load (check signal)`); return []; }
   }));
+  pricingSearch = null;
   results = sortCards(all.flat());
   if (scanNum) { const hit = c => scanNum.codes.includes(String(c.num).toUpperCase()) || scanNum.nums.includes(numKey(c.num)); const a = results.filter(hit); results = a.concat(results.filter(c => !hit(c))); if (a.length) notes.unshift(`${a.length} match the number in your photo, shown first`); }
   $('#sMsg').textContent = results.length ? `${results.length} card${results.length === 1 ? '' : 's'}, oldest first` + (notes.length ? ' · ' + notes.join(' · ') : '') + '. Tap a card for prices, + to add.' : `Nothing found${notes.length ? ' · ' + notes.join(' · ') : ''}. Try another spelling, or add it by hand below.`;
   renderResults();
+  if (S.sSort === 'hi' || S.sSort === 'lo') priceResults();
 }
 const inList = (l, k) => l.cards.some(c => c.k === k || c.base === k);
+/* sort search results: by date, or by price (prices are looked up once, then kept) */
+const SORTS = [['old', 'Oldest'], ['new', 'Newest'], ['hi', 'Price: high'], ['lo', 'Price: low']];
+const priceOf = c => { const m = market(c); return m ? m.v : null; };
+function viewResults() {
+  const s = S.sSort || 'old', a = results.slice();
+  if (s === 'new') return sortCards(a).reverse();
+  if (s === 'hi' || s === 'lo') return a.sort((x, y) => { const px = priceOf(x), py = priceOf(y); if (px == null && py == null) return 0; if (px == null) return 1; if (py == null) return -1; return s === 'hi' ? py - px : px - py; });
+  return a;
+}
+let pricingSearch = null;
+async function priceResults() {
+  const todo = results.filter(c => c.id && !c.price && !c.noPrice); if (!todo.length) return;
+  const run = pricingSearch = {}; let done = 0, last = 0; const q = todo.slice(), msg0 = $('#sMsg').textContent;
+  const w = async () => { while (q.length && pricingSearch === run) { const c = q.shift(); try { await fetchPrice(c); if (!priceOf(c)) c.noPrice = 1; } catch (e) { c.noPrice = 1; } done++;
+    $('#sMsg').textContent = `Looking up prices… ${done} of ${todo.length}`; if (Date.now() - last > 600) { last = Date.now(); renderResults(); } } };
+  await Promise.all([w(), w(), w(), w(), w(), w()]);
+  if (pricingSearch !== run) return; pricingSearch = null;
+  const priced = results.filter(c => priceOf(c) != null).length;
+  $('#sMsg').textContent = `${results.length} cards · ${priced} with a price${priced < results.length ? ' (cards with no price go last)' : ''}. Tap a card for details, + to add.`;
+  renderResults();
+}
+function renderSort() {
+  const el = $('#sSort'); el.style.display = results.length > 1 ? '' : 'none';
+  el.innerHTML = SORTS.map(([k, v]) => `<button class="chip ${(S.sSort || 'old') === k ? 'on' : ''}" data-s="${k}">${v}</button>`).join('');
+}
 function renderResults() {
   const l = cur();
-  $('#sRes').innerHTML = results.map(c => { const h = inList(l, c.k); return `<div class="pk ${h ? 'has' : ''}" data-r="${esc(c.k)}" role="button" tabindex="0" aria-label="${esc(c.name)}, ${esc(c.setName)}. Open card">
+  renderSort();
+  $('#sRes').innerHTML = viewResults().map(c => { const h = inList(l, c.k); return `<div class="pk ${h ? 'has' : ''}" data-r="${esc(c.k)}" role="button" tabindex="0" aria-label="${esc(c.name)}, ${esc(c.setName)}. Open card">
     <div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
     ${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="" onerror="this.remove()">` : ''}
-    <span class="tag">${esc(SHORT[c.lang])} · ${esc(c.setName)}</span>
+    <div class="foot"><span class="tag">${esc(SHORT[c.lang])} · ${esc(c.setName)}</span>${priceOf(c) != null ? `<span class="pr">${market(c).est ? '~' : ''}$${priceOf(c) < 20 ? priceOf(c).toFixed(2) : Math.round(priceOf(c)).toLocaleString()}</span>` : ''}</div>
     <button class="add" data-add="${esc(c.k)}" aria-label="${h ? 'Remove from ' + esc(l.name) : 'Add to ' + esc(l.name)}">${h ? '✓' : '+'}</button></div>`; }).join('');
   const missing = results.filter(c => !inList(l, c.k)).length;
   $('#sAllRow').style.display = results.length ? 'block' : 'none';
@@ -1391,8 +1420,9 @@ $('#sLangs').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) re
 $('#recent').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { $('#sQ').value = b.dataset.q; search(b.dataset.q); } };
 $('#sRes').onclick = e => {
   const a = e.target.closest('[data-add]'); if (a) return toggleResult(a.dataset.add);
-  const b = e.target.closest('[data-r]'); if (b) { const c = results.find(r => r.k === b.dataset.r); if (c) openPreview(c, results, false, 'search'); }
+  const b = e.target.closest('[data-r]'); if (b) { const v = viewResults(), c = v.find(r => r.k === b.dataset.r); if (c) openPreview(c, v, false, 'search'); }
 };
+$('#sSort').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sSort = b.dataset.s; save(); renderResults(); if (S.sSort === 'hi' || S.sSort === 'lo') priceResults(); };
 $('#sRes').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('[data-r]')) e.target.click(); };
 $('#sAll').onclick = () => { const l = cur(); const add = results.filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''})); l.cards.push(...add); save(); renderResults(); renderHeader(); toast(add.length ? `Added ${add.length} cards to ${l.name}` : 'Nothing new to add', add.length ? () => { l.cards = l.cards.filter(c => !add.includes(c)); save(); renderResults(); renderHeader(); } : null); };
 $('#mLang').innerHTML = Object.keys(LANGS).map(g => `<option value="${g}" ${g === 'zh-cn' ? 'selected' : ''}>${esc(LANGS[g])}</option>`).join('');
