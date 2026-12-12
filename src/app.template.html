@@ -93,6 +93,10 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 .big{font:700 34px/1 var(--disp);letter-spacing:-.5px}.big small{font:500 15px var(--body);color:var(--dim);letter-spacing:0;margin-left:6px}
 .stat{font-size:13px;padding:4px 10px;border-radius:999px;background:rgb(var(--w) / 0.039);border:1px solid var(--line);color:var(--dim);white-space:nowrap}
 .stat b{color:var(--ink);font-weight:600}
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:0 0 14px}.acts:empty{display:none}
+.act{min-height:66px;min-width:0;border-radius:14px;border:1px solid var(--line);background:rgb(var(--w) / 0.039);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 3px;font:600 13px var(--body);white-space:nowrap;cursor:pointer}
+.act svg{width:20px;height:20px;margin-bottom:2px;color:var(--dim)}
+.act small{font:500 11px var(--body);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .stat.btn-s{cursor:pointer;color:var(--ink);min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0 14px}
 .stat.gold b{color:var(--gold)}
 .bar{position:sticky;top:calc(env(safe-area-inset-top) + 63px);z-index:6;margin:0 -14px;padding:8px 14px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
@@ -166,6 +170,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
     <div class="ring"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="37" fill="none" stroke="rgb(var(--w) / 0.071)" stroke-width="9"/><circle id="bRing" cx="44" cy="44" r="37" fill="none" stroke="url(#hg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 233"/></svg><b id="bPct">0%<small>complete</small></b></div>
     <div style="flex:1"><div class="big" id="bBig"></div><div class="stats" id="bStats"></div></div>
   </div>
+  <div class="acts" id="bActs"></div>
   <div class="bar">
     <div class="r1">
       <div class="seg" id="seg"><button data-f="all">All</button><button data-f="need" class="need">Need</button><button data-f="got">Got</button></div>
@@ -607,7 +612,7 @@ async function saveOffline() {
   saving = true; let done = 0, bad = 0; const b = () => $('#offBtn');
   try {
     const cache = await caches.open('hl-img-v1'), q = urls.slice();
-    const w = async () => { while (q.length) { const u = q.shift(); try { if (!(await caches.match(u))) { let r; try { r = await tfetch(u, {mode: 'cors', credentials: 'omit'}, 15000); if (!r.ok) throw 0; await cache.put(u, r); } catch (er) { r = await tfetch(u, {mode: 'no-cors'}, 15000); await (await caches.open('hl-img-opaque-v1')).put(u, r); } } } catch (e) { bad++; } done++; if (b()) b().innerHTML = `Saving pictures <b>${done}/${urls.length}</b>`; } };
+    const w = async () => { while (q.length) { const u = q.shift(); try { if (!(await caches.match(u))) { let r; try { r = await tfetch(u, {mode: 'cors', credentials: 'omit'}, 15000); if (!r.ok) throw 0; await cache.put(u, r); } catch (er) { r = await tfetch(u, {mode: 'no-cors'}, 15000); await (await caches.open('hl-img-opaque-v1')).put(u, r); } } } catch (e) { bad++; } done++; if (b()) b().querySelector('small').textContent = `Saving ${done}/${urls.length}`; } };
     await Promise.all([w(), w(), w(), w()]);
     try { await caches.open('hl-page-v1').then(c => c.add('./')); } catch (e) {}
     l.offlineAt = new Date().toLocaleDateString(); save();
@@ -622,7 +627,7 @@ async function updatePrices(onlyOld) {
   if (!todo.length) return toast('No database cards in this list yet');
   pricing = true; let done = 0, found = 0, failed = 0;
   const q = todo.slice(), memo = new Map();
-  const paint = () => { const b = $('#priceBtn'); if (b) b.innerHTML = `Prices <b>${done}/${todo.length}</b>`; };
+  const paint = () => { const b = $('#priceBtn'); if (b) b.querySelector('small').textContent = `${done} of ${todo.length}`; };
   paint();
   const worker = async () => { while (q.length) { const c = q.shift(); try { await fetchPrice(c, memo); const p = c.price; if (p && (Object.keys(p.usd).length || p.eur)) found++; } catch (e) { failed++; } done++; paint(); } };
   await Promise.all([worker(), worker(), worker(), worker()]);
@@ -686,7 +691,12 @@ function renderTop() {
   $('#bRing').setAttribute('stroke-dasharray', `${(n ? got / n : 0) * 232.5} 233`); $('#bRing').style.opacity = got ? 1 : 0;
   const need = l.cards.filter(c => !c.got), budget = need.reduce((s, c) => { const m = market(c); return m && m.cur === '$' ? s + maxFor(m, 'NM') : s; }, 0);
   const spent = l.cards.reduce((s, c) => s + (c.got && c.paid > 0 ? c.paid : 0), 0);
-  $('#bStats').innerHTML = n ? `<span class="stat"><b>${got}</b> of ${n} got</span>${spent ? `<span class="stat">Spent <b>$${spent.toLocaleString(undefined, {minimumFractionDigits: spent % 1 ? 2 : 0, maximumFractionDigits: 2})}</b></span>` : ''}${worth ? `<span class="stat">Worth <b>${dollars(worth)}</b></span>` : ''}${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}${offlineOK && l.cards.some(c => c.img) ? `<button class="stat btn-s" id="offBtn">${l.offlineAt ? `Saved offline ${esc(l.offlineAt)} · <b>Update</b>` : '<b>Save for no signal</b>'}</button>` : ''}<button class="stat btn-s" id="showBtn"><b>Show mode</b></button><button class="stat btn-s" id="shareBtn"><b>Share</b></button>${l.cards.some(c => c.id) ? `<button class="stat btn-s" id="priceBtn">${pricing ? 'Updating…' : l.pricedAt ? `Prices from ${esc(l.pricedAt)} · <b>Refresh</b>` : '<b>Get prices</b>'}</button>` : ''}` : '<span class="stat">Empty so far</span>';
+  $('#bStats').innerHTML = n ? `<span class="stat"><b>${got}</b> of ${n} got</span>${spent ? `<span class="stat">Spent <b>$${spent.toLocaleString(undefined, {minimumFractionDigits: spent % 1 ? 2 : 0, maximumFractionDigits: 2})}</b></span>` : ''}${worth ? `<span class="stat">Worth <b>${dollars(worth)}</b></span>` : ''}${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}` : '<span class="stat">Empty so far</span>';
+  const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  $('#bActs').innerHTML = n ? (offlineOK && l.cards.some(c => c.img) ? `<button class="act" id="offBtn">${ico('<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>')}Offline<small>${l.offlineAt ? 'Saved ' + esc(String(l.offlineAt).replace(/\/\d{4}$/, '')) : 'For no signal'}</small></button>` : '')
+    + `<button class="act" id="showBtn">${ico('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>')}Show mode<small>For shows</small></button>`
+    + `<button class="act" id="shareBtn">${ico('<path d="M12 15V4m0 0L8 8m4-4l4 4M5 13v6h14v-6"/>')}Share<small>Link · print</small></button>`
+    + (l.cards.some(c => c.id) ? `<button class="act" id="priceBtn">${ico('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>')}Prices<small>${pricing ? 'Updating…' : l.pricedAt ? 'From ' + esc(String(l.pricedAt).replace(/\/\d{4}$/, '')) : 'Get latest'}</small></button>` : '') : '';
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.f === bFilter));
   $('#viewBtn').innerHTML = isList() ? IC.grid : IC.rows;
   $('#viewBtn').setAttribute('aria-label', isList() ? 'Show as binder pages' : 'Show as a list');
@@ -1923,7 +1933,7 @@ $('#chips').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { bC
 $('#viewBtn').onclick = () => { const l = cur(); l.view = isList() ? 'binder' : 'list'; keep.clear(); save(); renderBinder(); };
 $('#findBtn').onclick = () => { const f = $('#findBox'), on = !f.classList.contains('on'); f.classList.toggle('on', on); $('#findBtn').classList.toggle('on', on); if (on) $('#findQ').focus(); else { $('#findQ').value = ''; bFind = ''; renderBinder(); } };
 $('#findQ').oninput = e => { bFind = e.target.value.trim(); bPage = 0; renderBinder(); };
-$('#bStats').onclick = e => { if (e.target.closest('#showBtn')) return showMode(true); if (e.target.closest('#shareBtn')) shareSheet(cur()); if (e.target.closest('#priceBtn')) updatePrices(); if (e.target.closest('#offBtn')) saveOffline(); };
+$('#bActs').onclick = e => { if (e.target.closest('#showBtn')) return showMode(true); if (e.target.closest('#shareBtn')) shareSheet(cur()); if (e.target.closest('#priceBtn')) updatePrices(); if (e.target.closest('#offBtn')) saveOffline(); };
 let press = null;
 const bb = $('#bBody');
 bb.addEventListener('pointerdown', e => { const p = e.target.closest('.pk[data-k]'); if (!p || e.target.closest('[data-ck]')) return; press = {k: p.dataset.k, x: e.clientX, y: e.clientY, fired: false}; press.t = setTimeout(() => { if (press) { press.fired = true; quickToggle(press.k); } }, 480); });
