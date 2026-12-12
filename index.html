@@ -48,6 +48,7 @@ main{padding:0 14px calc(env(safe-area-inset-bottom) + 112px);max-width:780px;ma
 h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;text-wrap:balance}
 .msg{color:var(--dim);font-size:14px;margin:10px 0}
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fd2"/><stop offset=".45" stop-color="#9d6bff"/><stop offset="1" stop-color="#3fe0ff"/></linearGradient></defs></svg>
 <header class="top">
   <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#120c22" stroke-width="2.4" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.7l-5-4.4 6.4-.7z"/></svg></div>
   <button class="switch" id="switch" aria-label="Switch list"><span><b id="swName">Binder</b><small id="swSub"></small></span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 10l5 5 5-5"/></svg></button>
@@ -85,9 +86,49 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 .sicon{position:relative}.sicon svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--dim)}.sicon .in{padding-left:42px}
 .count{font:600 12px var(--disp);color:var(--faint);letter-spacing:.5px;margin:12px 2px 8px;text-transform:none}
 </style>
-<section class="view on" id="v-binder">
+<style>
+.hhero{display:flex;gap:18px;align-items:center;padding:20px 2px 6px}
+.hhero .ring{width:104px;height:104px}
+.hhero .ring b{font-size:24px}
+.hi{font:600 14px var(--disp);color:var(--dim);letter-spacing:.3px}
+.sect{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 10px}
+.sect h3{margin:0;font:700 19px var(--disp)}
+.sect button{border:0;background:none;color:var(--cy);font:600 14px var(--disp);min-height:36px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:620px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{position:relative;text-align:left;padding:12px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,#ffffff10,#ffffff03);overflow:hidden;min-height:168px;display:flex;flex-direction:column;justify-content:flex-end}
+.tile::before{content:"";position:absolute;inset:0;background:var(--tbg,none) center 30%/cover;opacity:.32;filter:blur(1px) saturate(1.2);mask-image:linear-gradient(#000 20%,#0000 85%);-webkit-mask-image:linear-gradient(#000 20%,#0000 85%)}
+.tile>*{position:relative}
+.tile .fan{margin:0 0 auto -2px;transform:scale(1.15);transform-origin:left top}
+.tile b{display:block;font:700 16px/1.15 var(--disp);margin-top:12px}
+.tile small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
+.tile .mini{margin-top:8px}
+.tile.done{border-color:#3ef08a66}
+.hot{display:grid;gap:10px}
+.hl{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;border:1px solid #9d6bff55;background:linear-gradient(135deg,#9d6bff26,#3fe0ff10);text-align:left;width:100%}
+.hl .lt{flex:1;min-width:0}
+.hl b{display:block;font:700 17px var(--disp)}
+.hl small{color:var(--dim);font-size:13px}
+.hl .go{font:700 14px var(--disp);color:#120c22;background:var(--holo);border-radius:999px;padding:8px 14px;white-space:nowrap}
+.strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.strip::-webkit-scrollbar{display:none}
+.strip .pk{flex:0 0 84px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+</style>
+<section class="view on" id="v-home">
+  <div class="hhero">
+    <div class="ring"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="37" fill="none" stroke="#ffffff12" stroke-width="9"/><circle id="hRing" cx="44" cy="44" r="37" fill="none" stroke="url(#hg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 233"/></svg><b id="hPct">0%<small>overall</small></b></div>
+    <div style="flex:1"><div class="hi" id="hHi"></div><div class="big" id="hBig"></div><div class="stats" id="hStats"></div></div>
+  </div>
+  <div id="hHot"></div>
+  <div id="hRecent"></div>
+  <div class="sect"><h3>Binders</h3><button data-go="lists">Manage</button></div>
+  <div class="tiles" id="hTiles"></div>
+  <div class="qa"><button class="btn" data-go="search">Add cards</button><button class="btn alt" id="hNew">New list</button></div>
+</section>
+
+<section class="view" id="v-binder">
   <div class="hero">
-    <div class="ring"><svg viewBox="0 0 88 88"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fd2"/><stop offset=".45" stop-color="#9d6bff"/><stop offset="1" stop-color="#3fe0ff"/></linearGradient></defs><circle cx="44" cy="44" r="37" fill="none" stroke="#ffffff12" stroke-width="9"/><circle id="bRing" cx="44" cy="44" r="37" fill="none" stroke="url(#hg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 233"/></svg><b id="bPct">0%<small>complete</small></b></div>
+    <div class="ring"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="37" fill="none" stroke="#ffffff12" stroke-width="9"/><circle id="bRing" cx="44" cy="44" r="37" fill="none" stroke="url(#hg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 233"/></svg><b id="bPct">0%<small>complete</small></b></div>
     <div style="flex:1"><div class="big" id="bBig"></div><div class="stats" id="bStats"></div></div>
   </div>
   <div class="bar">
@@ -242,7 +283,7 @@ textarea.in{min-height:110px;font-size:13px}
 </main>
 
 <style>
-.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:9;display:grid;grid-template-columns:repeat(3,1fr);width:min(92vw,380px);background:#17122acc;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff18;border-radius:22px;padding:6px;box-shadow:0 12px 40px #000a}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:9;display:grid;grid-template-columns:repeat(4,1fr);width:min(94vw,430px);background:#17122acc;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff18;border-radius:22px;padding:6px;box-shadow:0 12px 40px #000a}
 .tabs button{background:none;border:0;border-radius:16px;padding:7px 0 6px;font:600 12px var(--disp);letter-spacing:.4px;color:var(--dim);min-height:52px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:background .2s,color .2s}
 .tabs button svg{width:22px;height:22px}
 .tabs button.on{color:#fff;background:linear-gradient(135deg,#9d6bff55,#3fe0ff33);box-shadow:inset 0 0 0 1px #ffffff22}
@@ -283,7 +324,8 @@ textarea.in{min-height:110px;font-size:13px}
 .toast:not(.undo){padding-right:18px}.toast:not(.undo) button{display:none}
 </style>
 <nav class="tabs">
-  <button data-v="binder" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M13 8h4M13 12h4"/></svg>Binder</button>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-v="binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M13 8h4M13 12h4"/></svg>Binder</button>
   <button data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Add cards</button>
   <button data-v="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Lists</button>
 </nav>
@@ -514,7 +556,7 @@ function rowc(c) {
 }
 function go(d) { const pg = $('#pg'); if (!pg) return; const max = pg.children.length - 1; bPage = Math.max(0, Math.min(max, bPage + d)); pg.scrollTo({left: bPage * (pg.clientWidth + 14), behavior: 'smooth'}); const s = $('#pgSel'); if (s) s.value = bPage; }
 function setGot(c, v) {
-  c.got = v; c.gotAt = v ? new Date().toLocaleDateString() : null; save();
+  c.got = v; c.gotAt = v ? new Date().toLocaleDateString() : null; c.gotTs = v ? Date.now() : null; save();
   if (navigator.vibrate) try { navigator.vibrate(v ? 18 : 8); } catch (e) {}
 }
 function quickToggle(k) {
@@ -689,7 +731,7 @@ function renderRecent() { $('#recent').innerHTML = (S.recent || []).length ? '<s
 /* ---------- lists ---------- */
 function listPicker() {
   openSheet(`<h3 style="margin-bottom:12px">Switch list</h3>${S.lists.map(l => { const g = l.cards.filter(c => c.got).length; return `<button class="lcard ${l.id === S.cur ? 'on' : ''}" data-pick="${esc(l.id)}">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div></button>`; }).join('')}<button class="btn alt" id="pkNew" style="width:100%">New list</button>`);
-  $('#sh').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { pick(b.dataset.pick); closeSheet(); } if (e.target.closest('#pkNew')) newList(); };
+  $('#sh').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { pick(b.dataset.pick); closeSheet(); if ($('#v-home').classList.contains('on') || $('#v-lists').classList.contains('on')) show('binder'); } if (e.target.closest('#pkNew')) newList(); };
 }
 function pick(id) { S.cur = id; bPage = 0; bFilter = 'all'; bChip = ''; bFind = ''; $('#findQ').value = ''; save(); renderAll(); }
 function fan(l) { const im = l.cards.map(c => c.photo || c.img).filter(Boolean).slice(0, 3); return `<div class="fan" aria-hidden="true">${[0, 1, 2].map(i => `<i${im[i] ? ` style="background-image:url('${esc(im[i])}')"` : ''}></i>`).join('')}</div>`; }
@@ -710,19 +752,37 @@ function ask(title, val, okText, cb, danger) {
 }
 function listMenu(id) {
   const l = S.lists.find(x => x.id === id);
-  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
+  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button><button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
   $('#sh').onclick = null;
   $('#lmNo').onclick = closeSheet;
+  $('#lmKind').onclick = () => { l.kind = l.kind === 'binder' ? 'list' : 'binder'; save(); closeSheet(); renderAll(); toast(`${l.name} moved to ${l.kind === 'binder' ? 'Binders' : 'Hit lists'}`); };
   $('#lmRen').onclick = () => ask('Rename list', l.name, 'Save', v => { l.name = v; save(); renderAll(); });
   $('#lmReset').onclick = () => ask(`Uncheck all ${l.cards.filter(c => c.got).length} cards in ${l.name}?`, null, 'Uncheck all', () => { const was = l.cards.filter(c => c.got); was.forEach(c => c.got = false); save(); renderAll(); toast('All unchecked', () => { was.forEach(c => c.got = true); save(); renderAll(); }); }, true);
   $('#lmDel').onclick = () => { if (S.lists.length < 2) { closeSheet(); return toast('Keep at least one list'); } ask(`Delete ${l.name} and its ${l.cards.length} cards?`, null, 'Delete', () => { const at = S.lists.indexOf(l); S.lists.splice(at, 1); if (S.cur === l.id) S.cur = S.lists[0].id; save(); renderAll(); toast(`Deleted ${l.name}`, () => { S.lists.splice(at, 0, l); save(); renderAll(); }); }, true); };
 }
 function newList() { ask('Name your new list', 'Hit list ' + new Date().toLocaleDateString(), 'Create', v => { const l = {id: uid(), name: v, kind: 'list', cards: []}; S.lists.push(l); pick(l.id); toast('Created ' + v); }); }
-function renderAll() { renderLists(); renderBinder(); if (results.length) renderResults(); }
+function renderHome() {
+  renderHeader();
+  const all = S.lists.flatMap(l => l.cards), n = all.length, got = all.filter(c => c.got).length;
+  const hr = new Date().getHours();
+  $('#hHi').textContent = (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + ' · your collection';
+  $('#hBig').innerHTML = `${(n - got).toLocaleString()}<small>cards to find</small>`;
+  $('#hPct').innerHTML = `${n ? Math.round(got / n * 100) : 0}%<small>overall</small>`;
+  $('#hRing').setAttribute('stroke-dasharray', `${(n ? got / n : 0) * 232.5} 233`);
+  const budget = all.filter(c => !c.got).reduce((s, c) => { const m = market(c); return m && m.cur === '$' ? s + maxFor(m, 'NM') : s; }, 0);
+  $('#hStats').innerHTML = `<span class="stat"><b>${got.toLocaleString()}</b> of ${n.toLocaleString()} got</span><span class="stat"><b>${S.lists.length}</b> lists</span>${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}`;
+  const hits = S.lists.filter(l => l.kind !== 'binder');
+  $('#hHot').innerHTML = hits.length ? `<div class="sect"><h3>Hit lists</h3></div><div class="hot">${hits.map(l => { const left = l.cards.filter(c => !c.got).length; const b = l.cards.filter(c => !c.got).reduce((s, c) => { const m = market(c); return m && m.cur === '$' ? s + maxFor(m, 'NM') : s; }, 0); return `<button class="hl" data-open="${esc(l.id)}">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${l.cards.length ? `${left} to find${b ? ` · up to $${Math.round(b).toLocaleString()} NM` : ''}` : 'Empty. Tap to start adding cards'}</small></div><span class="go">${l.cards.length ? 'Open' : 'Start'}</span></button>`; }).join('')}</div>` : '';
+  const rec = S.lists.flatMap(l => l.cards.filter(c => c.got && c.gotTs).map(c => ({c, l}))).sort((a, b) => b.c.gotTs - a.c.gotTs).slice(0, 10);
+  $('#hRecent').innerHTML = rec.length ? `<div class="sect"><h3>Recently got</h3></div><div class="strip">${rec.map(({c, l}) => `<button class="pk" data-rl="${esc(l.id)}" data-rk="${esc(c.k)}" aria-label="${esc(c.name)}, ${esc(c.setName)}">${(c.photo || c.img) ? `<img loading="lazy" src="${esc(c.photo || c.img)}" alt="" onerror="this.remove()">` : `<div class="ph"><b>${esc(c.name)}</b></div>`}<span class="vt">${esc(SHORT[c.lang] || c.lang)}${c.vs ? ' · ' + esc(c.vs) : ''}</span></button>`).join('')}</div>` : '';
+  const binders = S.lists.filter(l => l.kind === 'binder');
+  $('#hTiles').innerHTML = binders.length ? binders.map(l => { const g = l.cards.filter(c => c.got).length, m = l.cards.length, im = l.cards.find(c => c.img || c.photo); return `<button class="tile ${m && g === m ? 'done' : ''}" data-open="${esc(l.id)}" ${im ? `style="--tbg:url('${esc(im.photo || im.img)}')"` : ''}>${fan(l)}<b>${esc(l.name)}</b><small>${m ? (g === m ? `Complete · all ${m}` : `${m - g} to find · ${g} of ${m}`) : 'Empty'}</small><div class="mini"><i style="width:${m ? g / m * 100 : 0}%"></i></div></button>`; }).join('') : '<p class="msg">No binders yet. Fill one from Lists → Starter sets.</p>';
+}
+function renderAll() { renderLists(); renderBinder(); renderHome(); if (results.length) renderResults(); }
 function show(v) {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
-  if (v === 'binder') renderBinder(); if (v === 'search') { renderHeader(); if (results.length) renderResults(); } if (v === 'lists') renderLists();
+  if (v === 'home') renderHome(); if (v === 'binder') renderBinder(); if (v === 'search') { renderHeader(); if (results.length) renderResults(); } if (v === 'lists') renderLists();
   window.scrollTo(0, 0);
 }
 
@@ -784,6 +844,12 @@ $('#lsBox').onclick = e => {
   const o = e.target.closest('[data-open]'); if (o) { pick(o.dataset.open); show('binder'); }
 };
 $('#newList').onclick = newList;
+$('#hNew').onclick = newList;
+$('#v-home').onclick = e => {
+  const g = e.target.closest('[data-go]'); if (g) return show(g.dataset.go);
+  const o = e.target.closest('[data-open]'); if (o) { const l = S.lists.find(x => x.id === o.dataset.open); pick(o.dataset.open); return show(l && !l.cards.length ? 'search' : 'binder'); }
+  const r = e.target.closest('[data-rl]'); if (r) { pick(r.dataset.rl); bFilter = 'got'; show('binder'); openCard(r.dataset.rk); }
+};
 $('#starters').innerHTML = Object.keys(STARTERS).map(n => `<button class="btn alt" data-st="${n}">Add the ${n} set to the current list</button>`).join('');
 $('#starters').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; const nm = b.dataset.st, n = addSeed(cur(), null, STARTERS[nm]); save(); renderAll(); toast(n ? `Added ${n} ${nm} cards to ${cur().name}` : `All ${nm} cards are already in this list`); };
 $('#prules').oninput = e => { const v = parseFloat(e.target.value); if (!(v >= 0)) return; if (e.target.id === 'pcap') S.cap = v; else if (e.target.dataset.c) S.pct[e.target.dataset.c] = v; save(); };
