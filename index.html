@@ -122,6 +122,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
   <div id="hHot"></div>
   <div id="hRecent"></div>
   <div class="sect"><h3>Binders</h3><button data-go="lists">Manage</button></div>
+  <p class="hint" style="text-align:left;margin:-4px 2px 10px">Hold and drag a binder or hit list to reorder</p>
   <div class="tiles" id="hTiles"></div>
   <div class="qa"><button class="btn" data-go="search">Add cards</button><button class="btn alt" id="hNew">New list</button></div>
 </section>
@@ -171,6 +172,10 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 .nav{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:4px}
 .nav button{min-height:44px;min-width:52px;border-radius:13px;border:1px solid #ffffff16;background:#ffffff0a;font:600 14px var(--disp)}
 .nav .pgsel{appearance:none;-webkit-appearance:none;background:#ffffff0a;border:1px solid #ffffff16;border-radius:13px;min-height:44px;padding:0 16px;font:600 14px var(--disp);text-align:center}
+.drag-ghost{opacity:.25;outline:2px dashed var(--cy);outline-offset:-2px}
+.drag-float{position:fixed;z-index:40;pointer-events:none;margin:0;transform:scale(1.04) rotate(-1deg);box-shadow:0 24px 50px #000d,0 0 0 2px var(--cy),0 0 30px #3fe0ff55!important;transition:none!important;opacity:.96}
+body.dragging{-webkit-user-select:none;user-select:none;overflow:hidden}
+.grip{width:22px;flex:none;color:var(--faint);display:grid;place-items:center}
 .hint{font-size:12.5px;color:var(--faint);text-align:center;margin-top:10px}
 /* list view */
 .rows{display:grid;gap:8px}
@@ -259,7 +264,7 @@ summary{font:600 15px var(--disp);min-height:28px;cursor:pointer;letter-spacing:
 textarea.in{min-height:110px;font-size:13px}
 </style>
 <section class="view" id="v-lists">
-  <div class="shead"><h2>Your lists</h2><p class="msg" style="margin-bottom:14px">Tap a list to open it. Everything is saved on this phone.</p></div>
+  <div class="shead"><h2>Your lists</h2><p class="msg" style="margin-bottom:14px">Tap a list to open it. Press and hold, then drag, to change the order. Everything is saved on this phone.</p></div>
   <div id="lsBox"></div>
   <button class="btn" id="newList" style="width:100%">New list</button>
   <details>
@@ -481,8 +486,9 @@ function renderRules() {
 /* ---------- binder ---------- */
 let bFilter = 'all', bChip = '', bFind = '', bPage = 0, shown = [];
 const isList = () => (S.view || 'binder') === 'list';
+const manual = l => l.kind !== 'binder';
 function filtered(l) {
-  let cards = sortCards(l.cards);
+  let cards = manual(l) ? l.cards.slice() : sortCards(l.cards);
   if (bFilter === 'need') cards = cards.filter(c => !c.got);
   else if (bFilter === 'got') cards = cards.filter(c => c.got);
   if (bChip === 'cameo') cards = cards.filter(c => c.cameo);
@@ -516,11 +522,12 @@ function renderBinder() {
   $('#chips').innerHTML = chips.map(([k, t]) => `<button class="chip ${bChip === k ? 'on' : ''}" data-c="${esc(k)}">${esc(t)}</button>`).join('');
   shown = filtered(l);
   const box = $('#bBody');
-  $('#bCount').textContent = n && shown.length ? (shown.length === n ? `${n} cards · oldest first` : `Showing ${shown.length} of ${n}`) : '';
+  $('#bCount').textContent = n && shown.length ? (shown.length === n ? `${n} cards · ${manual(l) ? 'your order' : 'oldest first'}` : `Showing ${shown.length} of ${n}`) : '';
   if (!n) { box.innerHTML = `<div class="empty-state"><b>Nothing here yet</b>Search for a Pokémon and tap cards to add them, or fill a whole binder from Lists → Starter sets.<br><button class="btn" data-go="search">Add cards</button></div>`; return; }
   if (!shown.length) { box.innerHTML = `<div class="empty-state"><b>${bFilter === 'need' && !bChip && !bFind ? 'All done!' : 'No matches'}</b>${bFilter === 'need' && !bChip && !bFind ? 'Every card in this list is checked off.' : 'Try another filter or search.'}</div>`; return; }
   if (isList()) {
-    box.innerHTML = `<div class="rows">${shown.map(rowc).join('')}</div>`;
+    box.innerHTML = `<div class="rows" id="rows">${shown.map(rowc).join('')}</div>${manual(l) && shown.length > 1 ? '<div class="hint">Press and hold a card, then drag it to reorder</div>' : ''}`;
+    if (manual(l)) sortable($('#rows'), '.rowc', ks => { reorderSubset(l.cards, ks, c => c.k); save(); renderBinder(); renderHome(); });
     return;
   }
   const pages = [];
@@ -531,7 +538,7 @@ function renderBinder() {
     p.map(pocket).join('') + '<div class="pk empty"></div>'.repeat(9 - p.length)
   }</div><div class="pn"><span>Page ${pi + 1} of ${pages.length}</span><span>${esc(yr(p))}</span></div></div>`).join('')}</div>
   ${pages.length > 1 ? `<div class="nav"><button id="pPrev" aria-label="Previous page">${IC.left}</button><select class="pgsel" id="pgSel" aria-label="Jump to page">${pages.map((p, i) => `<option value="${i}">Page ${i + 1} · ${esc(yr(p))}</option>`).join('')}</select><button id="pNext" aria-label="Next page">${IC.right}</button></div>` : ''}
-  <div class="hint">Tap a card for details · press and hold to check it off</div>`;
+  <div class="hint">Tap a card for details · press and hold to check it off${manual(l) ? ' · switch to list view to reorder' : ''}</div>`;
   const pg = $('#pg');
   const sync = () => { const s = $('#pgSel'); if (s) s.value = bPage; };
   requestAnimationFrame(() => { pg.scrollLeft = bPage * (pg.clientWidth + 14); sync(); });
@@ -735,11 +742,72 @@ function listPicker() {
 }
 function pick(id) { S.cur = id; bPage = 0; bFilter = 'all'; bChip = ''; bFind = ''; $('#findQ').value = ''; save(); renderAll(); }
 function fan(l) { const im = l.cards.map(c => c.photo || c.img).filter(Boolean).slice(0, 3); return `<div class="fan" aria-hidden="true">${[0, 1, 2].map(i => `<i${im[i] ? ` style="background-image:url('${esc(im[i])}')"` : ''}></i>`).join('')}</div>`; }
+/* hold-and-drag reordering: long press picks an item up, drag to move, release to drop */
+function reorderSubset(arr, keys, keyOf) {
+  const pos = [], items = keys.map(k => arr.find(x => keyOf(x) === k)).filter(Boolean);
+  arr.forEach((x, i) => { if (items.includes(x)) pos.push(i); });
+  pos.forEach((p, i) => { arr[p] = items[i]; });
+}
+let dragJust = 0;
+function sortable(box, sel, done) {
+  if (!box) return;
+  box._done = done;
+  if (box._sort) return;
+  box._sort = 1;
+  let st = null;
+  const items = () => [...box.querySelectorAll(':scope > ' + sel)];
+  const keyOf = el => el.dataset.k || el.dataset.open || el.dataset.sid;
+  const cancel = () => { if (st) { clearTimeout(st.t); st = null; } };
+  const begin = () => {
+    const el = st.el, r = el.getBoundingClientRect();
+    const f = el.cloneNode(true); f.classList.add('drag-float'); f.removeAttribute('id');
+    Object.assign(f.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'});
+    document.body.appendChild(f); el.classList.add('drag-ghost'); document.body.classList.add('dragging');
+    st.on = true; st.f = f; st.ox = st.x - r.left; st.oy = st.y - r.top; st.before = items().map(keyOf).join('|');
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+  };
+  const move = (x, y) => {
+    st.f.style.left = (x - st.ox) + 'px'; st.f.style.top = (y - st.oy) + 'px';
+    const list = items().filter(i => i !== st.el); let best = null, bd = 1e9;
+    for (const i of list) { const r = i.getBoundingClientRect(), d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)); if (d < bd) { bd = d; best = i; } }
+    if (!best) return;
+    const all = items(), a = all.indexOf(st.el), b = all.indexOf(best), r = best.getBoundingClientRect();
+    const grid = Math.abs(r.top - all[0].getBoundingClientRect().top) < 2 && all.length > 1 && Math.abs(all[1].getBoundingClientRect().top - all[0].getBoundingClientRect().top) < 2;
+    const after = grid || r.width < box.clientWidth * .7 ? (b > a) : (y > r.top + r.height / 2);
+    if (after && best.nextElementSibling !== st.el) best.after(st.el); else if (!after && best.previousElementSibling !== st.el) best.before(st.el);
+    const vh = innerHeight; if (y < 120) scrollBy(0, -12); else if (y > vh - 140) scrollBy(0, 12);
+  };
+  const end = () => {
+    if (!st) return; clearTimeout(st.t);
+    if (st.on) { st.f.remove(); st.el.classList.remove('drag-ghost'); document.body.classList.remove('dragging'); dragJust = Date.now(); const now = items().map(keyOf); if (now.join('|') !== st.before) box._done(now); }
+    st = null;
+  };
+  box.addEventListener('touchstart', e => {
+    const el = e.target.closest(sel); if (!el || e.target.closest('.ck,[data-menu],input') || e.touches.length > 1) return;
+    st = {el, x: e.touches[0].clientX, y: e.touches[0].clientY, on: false}; st.t = setTimeout(() => st && begin(), 380);
+  }, {passive: true});
+  box.addEventListener('touchmove', e => {
+    if (!st) return; const p = e.touches[0];
+    if (!st.on) { if (Math.hypot(p.clientX - st.x, p.clientY - st.y) > 8) cancel(); return; }
+    e.preventDefault(); move(p.clientX, p.clientY);
+  }, {passive: false});
+  box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+  box.addEventListener('contextmenu', e => { if (e.target.closest(sel)) e.preventDefault(); });
+  box.addEventListener('mousedown', e => {
+    const el = e.target.closest(sel); if (!el || e.button || e.target.closest('.ck,[data-menu],input')) return;
+    st = {el, x: e.clientX, y: e.clientY, on: false}; st.t = setTimeout(() => st && begin(), 380);
+    const mm = ev => { if (!st) return; if (!st.on) { if (Math.hypot(ev.clientX - st.x, ev.clientY - st.y) > 8) cancel(); return; } ev.preventDefault(); move(ev.clientX, ev.clientY); };
+    const mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); end(); };
+    addEventListener('mousemove', mm); addEventListener('mouseup', mu);
+  });
+}
+const listDrop = group => keys => { reorderSubset(S.lists, keys, l => l.id); save(); renderAll(); toast('Order saved'); };
 function renderLists() {
   $('#lsBox').innerHTML = S.lists.map(l => {
     const g = l.cards.filter(c => c.got).length;
     return `<div class="lcard ${l.id === S.cur ? 'on' : ''}" data-open="${esc(l.id)}" role="button" tabindex="0">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div><button class="ib" data-menu="${esc(l.id)}" aria-label="Options for ${esc(l.name)}">${IC.more}</button></div>`;
   }).join('');
+  sortable($('#lsBox'), '.lcard', listDrop());
 }
 function ask(title, val, okText, cb, danger) {
   openSheet(`<h3>${esc(title)}</h3>${val !== null ? `<input class="in" id="aIn" value="${esc(val)}" style="margin-top:12px">` : ''}
@@ -777,6 +845,7 @@ function renderHome() {
   $('#hRecent').innerHTML = rec.length ? `<div class="sect"><h3>Recently got</h3></div><div class="strip">${rec.map(({c, l}) => `<button class="pk" data-rl="${esc(l.id)}" data-rk="${esc(c.k)}" aria-label="${esc(c.name)}, ${esc(c.setName)}">${(c.photo || c.img) ? `<img loading="lazy" src="${esc(c.photo || c.img)}" alt="" onerror="this.remove()">` : `<div class="ph"><b>${esc(c.name)}</b></div>`}<span class="vt">${esc(SHORT[c.lang] || c.lang)}${c.vs ? ' · ' + esc(c.vs) : ''}</span></button>`).join('')}</div>` : '';
   const binders = S.lists.filter(l => l.kind === 'binder');
   $('#hTiles').innerHTML = binders.length ? binders.map(l => { const g = l.cards.filter(c => c.got).length, m = l.cards.length, im = l.cards.find(c => c.img || c.photo); return `<button class="tile ${m && g === m ? 'done' : ''}" data-open="${esc(l.id)}" ${im ? `style="--tbg:url('${esc(im.photo || im.img)}')"` : ''}>${fan(l)}<b>${esc(l.name)}</b><small>${m ? (g === m ? `Complete · all ${m}` : `${m - g} to find · ${g} of ${m}`) : 'Empty'}</small><div class="mini"><i style="width:${m ? g / m * 100 : 0}%"></i></div></button>`; }).join('') : '<p class="msg">No binders yet. Fill one from Lists → Starter sets.</p>';
+  sortable($('#hHot .hot'), '.hl', listDrop()); sortable($('#hTiles'), '.tile', listDrop());
 }
 function renderAll() { renderLists(); renderBinder(); renderHome(); if (results.length) renderResults(); }
 function show(v) {
@@ -803,6 +872,7 @@ bb.addEventListener('pointermove', e => { if (press && (Math.abs(e.clientX - pre
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bb.addEventListener(ev, () => { if (press && !press.fired) clearTimeout(press.t); }));
 bb.addEventListener('contextmenu', e => { if (e.target.closest('.pk')) e.preventDefault(); });
 bb.onclick = e => {
+  if (Date.now() - dragJust < 450) return;
   if (e.target.closest('#pPrev')) return go(-1);
   if (e.target.closest('#pNext')) return go(1);
   const gs = e.target.closest('[data-go]'); if (gs) return show(gs.dataset.go);
@@ -840,12 +910,14 @@ $('#mForm').onsubmit = async e => {
   cur().cards.push(c); save(); e.target.reset(); toast(`Added ${c.name} to ${cur().name}`); renderHeader();
 };
 $('#lsBox').onclick = e => {
+  if (Date.now() - dragJust < 450) return;
   const m = e.target.closest('[data-menu]'); if (m) return listMenu(m.dataset.menu);
   const o = e.target.closest('[data-open]'); if (o) { pick(o.dataset.open); show('binder'); }
 };
 $('#newList').onclick = newList;
 $('#hNew').onclick = newList;
 $('#v-home').onclick = e => {
+  if (Date.now() - dragJust < 450) return;
   const g = e.target.closest('[data-go]'); if (g) return show(g.dataset.go);
   const o = e.target.closest('[data-open]'); if (o) { const l = S.lists.find(x => x.id === o.dataset.open); pick(o.dataset.open); return show(l && !l.cards.length ? 'search' : 'binder'); }
   const r = e.target.closest('[data-rl]'); if (r) { pick(r.dataset.rl); bFilter = 'got'; show('binder'); openCard(r.dataset.rk); }
