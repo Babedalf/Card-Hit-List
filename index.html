@@ -355,6 +355,7 @@ textarea.in{min-height:110px;font-size:13px}
   <details>
     <summary>Back up or move to another phone</summary>
     <p class="msg">Lists live in this browser only. Copy a backup now and then and keep it in Notes.</p>
+    <p class="msg" id="stUse" style="margin-top:-4px"></p>
     <div class="acts"><button class="btn" id="bkFile">Save backup file</button><button class="btn alt" id="bkCopy">Copy backup as text</button><label class="btn alt" style="display:grid;place-items:center;cursor:pointer">Restore from a backup file<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div>
     <textarea class="in" id="bkTxt" placeholder="Paste a backup here to restore it" style="margin-top:8px"></textarea>
     <div class="acts"><button class="btn alt" id="bkLoad">Restore from pasted backup</button><button class="btn alt" id="bkUndo" style="display:none;white-space:normal"></button></div>
@@ -456,8 +457,10 @@ const IC = {
 };
 
 let S;
-function load() {
-  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+function load(alt) {
+  let ls = null; try { ls = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const ok = x => x && Array.isArray(x.lists) && x.lists.length;
+  S = ok(alt) && (!ok(ls) || (alt.changedAt || 0) > (ls.changedAt || 0)) ? alt : ls;
   if (!S || !Array.isArray(S.lists) || !S.lists.length) {
     // a new phone starts with one empty hit list and nothing else
     S = {lists: [{id: uid(), name: 'My hit list', kind: 'list', cards: []}], cur: null, langs: ['en','ja','zh-cn']};
@@ -485,7 +488,22 @@ function applyTheme() {
   document.querySelectorAll('#theme [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === pref));
 }
 darkMQ.addEventListener && darkMQ.addEventListener('change', applyTheme);
-function save() { try { S.changedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save. Storage may be full.'); } }
+/* Lists are saved twice: the browser's small quick store (about 5 MB) and its database (IndexedDB), which has far more
+   room. At startup whichever copy is newer wins, so a full quick store never loses anything. */
+let idbP = null, idbT = null, lsFull = false;
+const idb = () => idbP || (idbP = new Promise((res, rej) => { const r = indexedDB.open('hitlist', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+const idbGet = k => idb().then(db => new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }));
+const idbPut = (k, v) => idb().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }));
+function save() {
+  S.changedAt = Date.now();
+  let ok = true; try { localStorage.setItem(KEY, JSON.stringify(S)); lsFull = false; } catch (e) { ok = false; lsFull = true; }
+  clearTimeout(idbT); idbT = setTimeout(flushIdb, ok ? 600 : 0);
+}
+function flushIdb() {
+  clearTimeout(idbT); idbT = null;
+  if (!window.indexedDB) { if (lsFull) toast('Could not save. Storage may be full.'); return; }
+  idbPut('state', S).catch(() => { if (lsFull) toast('Could not save. Storage may be full.'); });
+}
 // ask the browser to keep the lists; skipped on Firefox, where this shows a permission prompt
 try { if (navigator.storage && navigator.storage.persist && !/firefox|fxios/i.test(navigator.userAgent)) navigator.storage.persist(); } catch (e) {}
 function cleanBackup(d) {
@@ -641,6 +659,11 @@ function renderHeader() {
   $('#tName').textContent = tgt().name;
 }
 function renderBinder() {
+  renderTop();
+  const l = cur(), n = l.cards.length;
+  renderBody(l, n);
+}
+function renderTop() {
   renderHeader();
   const l = cur(), n = l.cards.length, got = l.cards.filter(c => c.got).length;
   $('#bBig').innerHTML = n ? (n - got ? `${(n - got).toLocaleString()}<small>still to find</small>` : `All ${n}<small>collected</small>`) : `0<small>cards yet</small>`;
@@ -657,31 +680,39 @@ function renderBinder() {
   const chips = [].concat(l.cards.some(c => c.pri && !c.got) ? [['chase', '★ Chase']] : [], l.cards.some(c => c.trade) ? [['trade', 'For trade']] : [], langs.length > 1 ? langs.map(g => ['L:' + g, SHORT[g] || g]) : [], vts.length > 1 ? vts.map(v => ['V:' + v, {holo: 'Holo', reverse: 'Reverse', normal: 'Non-holo'}[v] || v]) : [], l.cards.some(c => c.cameo) ? [['cameo', 'Cameos']] : [], l.cards.some(c => market(c)) ? [['priced', 'Has price']] : []);
   if (bChip && !chips.some(([k]) => k === bChip)) bChip = '';
   $('#chips').innerHTML = chips.map(([k, t]) => `<button class="chip ${bChip === k ? 'on' : ''}" data-c="${esc(k)}">${esc(t)}</button>`).join('');
+}
+function renderBody(l, n) {
   shown = filtered(l);
   const box = $('#bBody');
   $('#bCount').textContent = n && shown.length ? (shown.length === n ? `${n} cards · ${manual(l) ? 'your order' : 'oldest first'}` : `Showing ${shown.length} of ${n}`) : '';
   if (!n) { box.innerHTML = `<div class="empty-state"><b>Nothing here yet</b>Search for a Pokémon and tap + on the cards you want.<br><button class="btn" data-go="search">Add cards</button></div>`; return; }
   if (!shown.length) { box.innerHTML = `<div class="empty-state"><b>${bFilter === 'need' && !bChip && !bFind ? 'All done!' : 'No matches'}</b>${bFilter === 'need' && !bChip && !bFind ? 'Every card in this list is checked off.' : 'Try another filter or search.'}</div>`; return; }
   if (isList()) {
-    box.innerHTML = `<div class="rows" id="rows">${shown.map(rowc).join('')}</div>${manual(l) && shown.length > 1 ? '<div class="hint">Press and hold a card, then drag it to reorder</div>' : ''}`;
+    const CH = 80; let upto = Math.min(shown.length, CH);
+    box.innerHTML = `<div class="rows" id="rows">${shown.slice(0, upto).map(rowc).join('')}</div><div id="more" style="height:1px"></div>${manual(l) && shown.length > 1 ? '<div class="hint">Press and hold a card, then drag it to reorder</div>' : ''}`;
+    if (upto < shown.length && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; const rows = $('#rows'); if (!rows) return io.disconnect(); rows.insertAdjacentHTML('beforeend', shown.slice(upto, upto + CH).map(rowc).join('')); upto += CH; if (upto >= shown.length) io.disconnect(); }, {rootMargin: '600px'});
+      io.observe($('#more'));
+    } else if (upto < shown.length) $('#rows').insertAdjacentHTML('beforeend', shown.slice(upto).map(rowc).join(''));
     autoReprice(l);
     if (manual(l)) sortable($('#rows'), '.rowc', ks => { reorderSubset(l.cards, ks, c => c.k); save(); renderBinder(); renderHome(); });
     return;
   }
   const pages = [];
   for (let i = 0; i < shown.length; i += 9) pages.push(shown.slice(i, i + 9));
+  const pageHTML = (p, pi) => `<div class="grid">${p.map(pocket).join('') + '<div class="pk empty"></div>'.repeat(9 - p.length)}</div><div class="pn"><span>Page ${pi + 1} of ${pages.length}</span><span>${esc(yr(p))}</span></div>`;
   bPage = Math.max(0, Math.min(bPage, pages.length - 1));
   const yr = p => { const a = (p[0].date || '').slice(0, 4), b = (p[p.length - 1].date || '').slice(0, 4); return a && b && a !== b ? `${a}–${b}` : a || b; };
-  box.innerHTML = `<div class="pages" id="pg">${pages.map((p, pi) => `<div class="page"><div class="grid">${
-    p.map(pocket).join('') + '<div class="pk empty"></div>'.repeat(9 - p.length)
-  }</div><div class="pn"><span>Page ${pi + 1} of ${pages.length}</span><span>${esc(yr(p))}</span></div></div>`).join('')}</div>
+  box.innerHTML = `<div class="pages" id="pg">${pages.map((p, pi) => `<div class="page" data-p="${pi}"></div>`).join('')}</div>
   ${pages.length > 1 ? `<div class="nav"><button id="pPrev" aria-label="Previous page">${IC.left}</button><select class="pgsel" id="pgSel" aria-label="Jump to page">${pages.map((p, i) => `<option value="${i}">Page ${i + 1} · ${esc(yr(p))}</option>`).join('')}</select><button id="pNext" aria-label="Next page">${IC.right}</button></div>` : ''}
   <div class="hint">Tap a card for details · tap the circle to check it off${manual(l) ? ' · switch to list view to reorder' : ''}</div>`;
   const pg = $('#pg');
   const sync = () => { const s = $('#pgSel'); if (s) s.value = bPage; };
-  requestAnimationFrame(() => { pg.scrollLeft = bPage * (pg.clientWidth + 14); sync(); });
+  const near = () => { for (let i = bPage - 1; i <= bPage + 2; i++) { const el = pg.children[i]; if (el && !el.dataset.f) { el.dataset.f = 1; el.innerHTML = pageHTML(pages[i], i); } } };
+  near();
+  requestAnimationFrame(() => { pg.scrollLeft = bPage * pageStep(pg); sync(); });
   autoReprice(l);
-  pg.addEventListener('scroll', () => { const k = Math.round(pg.scrollLeft / (pg.clientWidth + 14)); if (k !== bPage) { bPage = k; sync(); } }, {passive: true});
+  pg.addEventListener('scroll', () => { const k = Math.round(pg.scrollLeft / pageStep(pg)); if (k !== bPage) { bPage = k; sync(); } near(); }, {passive: true});
 }
 /* lists priced before each version had its own price get repriced once, quietly, when opened with signal */
 const repriced = new Set();
@@ -706,7 +737,8 @@ function rowc(c) {
       <div class="pills">${c.pri && !c.got ? '<span class="pill g">★ Chase</span>' : ''}${c.got && c.qty > 1 ? `<span class="pill">×${c.qty}</span>` : ''}${c.got && c.cond ? `<span class="pill">${esc(c.cond === 'Graded' ? (c.grade || 'Graded') : c.cond)}</span>` : ''}${c.trade ? '<span class="pill">Trade</span>' : ''}<span class="pill">${esc(SHORT[c.lang] || c.lang)}</span>${c.v ? `<span class="pill h">${esc(c.vs || c.v)}</span>` : ''}${c.cameo ? '<span class="pill">Cameo</span>' : ''}${pr ? `<span class="pill g">≤${esc(pr)} NM</span>` : ''}</div></div>
     <button class="ck ${c.got ? 'on' : ''}" data-ck="${esc(c.k)}" aria-label="${c.got ? 'Got it. Tap to mark as needed' : 'Check off'}" aria-pressed="${c.got}">${IC.check}</button></div>`;
 }
-function go(d) { const pg = $('#pg'); if (!pg) return; const max = pg.children.length - 1; bPage = Math.max(0, Math.min(max, bPage + d)); pg.scrollTo({left: bPage * (pg.clientWidth + 14), behavior: 'smooth'}); const s = $('#pgSel'); if (s) s.value = bPage; }
+const pageStep = pg => (pg.firstElementChild ? pg.firstElementChild.offsetWidth : pg.clientWidth) + 14;
+function go(d) { const pg = $('#pg'); if (!pg) return; const max = pg.children.length - 1; bPage = Math.max(0, Math.min(max, bPage + d)); pg.scrollTo({left: bPage * pageStep(pg), behavior: 'smooth'}); const s = $('#pgSel'); if (s) s.value = bPage; }
 function setGot(c, v) {
   c.got = v; c.gotAt = v ? new Date().toLocaleDateString() : null; c.gotTs = v ? Date.now() : null; save();
   if (navigator.vibrate) try { navigator.vibrate(v ? 18 : 8); } catch (e) {}
@@ -731,8 +763,10 @@ function toggleGot(c) {
 }
 function quickToggle(k) {
   const c = cur().cards.find(x => x.k === k); if (!c) return;
-  const was = c.got, r = toggleGot(c); renderBinder();
-  const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el && !was) el.classList.add('pop');
+  const was = c.got, r = toggleGot(c);
+  const el = $('#bBody').querySelector(`[data-k="${CSS.escape(k)}"]`);
+  if (el) { renderTop(); el.outerHTML = el.classList.contains('rowc') ? rowc(c) : pocket(c); const nw = $('#bBody').querySelector(`[data-k="${CSS.escape(k)}"]`); if (nw && !was) nw.classList.add('pop'); }
+  else renderBinder();
   toast(r.msg, r.undo);
 }
 
@@ -756,7 +790,7 @@ let sheetOpen = false, skipPop = false;
 /* typing saves shortly after you stop; leaving or locking the phone saves right away */
 let saveT = null;
 function saveSoon() { clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save(); }, 400); }
-function flushSave() { const n = $('#cNote'); if (n && openSheet.card) openSheet.card.note = n.value.trim(); if (saveT || (n && openSheet.card)) { clearTimeout(saveT); saveT = null; save(); } }
+function flushSave() { const n = $('#cNote'); if (n && openSheet.card) openSheet.card.note = n.value.trim(); if (saveT || (n && openSheet.card)) { clearTimeout(saveT); saveT = null; save(); } if (idbT) flushIdb(); }
 addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 function openSheet(html) {
@@ -1574,7 +1608,14 @@ function sortable(box, sel, done) {
   });
 }
 const listDrop = group => keys => { reorderSubset(S.lists, keys, l => l.id); save(); renderAll(); toast('Order saved'); };
+function renderStorage() {
+  const el = $('#stUse'); if (!el) return;
+  const mb = b => b < 1e6 ? Math.max(1, Math.round(b / 1e3)) + ' KB' : (b / 1e6).toFixed(1) + ' MB', lists = JSON.stringify(S).length;
+  el.textContent = `Your lists take ${mb(lists)}.`;
+  if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { if (e && e.usage) el.textContent = `Your lists take ${mb(lists)}. With saved pictures, the app is using ${mb(e.usage)} on this phone.`; }).catch(() => {});
+}
 function renderLists() {
+  renderStorage();
   $('#lsBox').innerHTML = S.lists.map(l => {
     const g = l.cards.filter(c => c.got).length;
     return `<div class="lcard ${l.id === S.cur ? 'on' : ''}" data-open="${esc(l.id)}" role="button" tabindex="0">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div><button class="ib" data-menu="${esc(l.id)}" aria-label="Options for ${esc(l.name)}">${IC.more}</button></div>`;
@@ -1670,7 +1711,7 @@ bb.onclick = e => {
   const p = e.target.closest('[data-k]');
   if (p) { if (press && press.fired && press.k === p.dataset.k) { press = null; return; } press = null; openCard(p.dataset.k); }
 };
-bb.onchange = e => { if (e.target.id === 'pgSel') { bPage = +e.target.value; const pg = $('#pg'); pg.scrollTo({left: bPage * (pg.clientWidth + 14), behavior: 'smooth'}); } };
+bb.onchange = e => { if (e.target.id === 'pgSel') { const to = +e.target.value, far = Math.abs(to - bPage) > 2; bPage = to; const pg = $('#pg'); pg.scrollTo({left: bPage * pageStep(pg), behavior: far ? 'auto' : 'smooth'}); } };
 bb.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.rowc')) openCard(e.target.dataset.k); };
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 document.addEventListener('keydown', e => {
@@ -1778,9 +1819,13 @@ document.addEventListener('click', e => { if (e.target.closest('#hLater')) { S.i
 document.addEventListener('click', async e => { if (!e.target.closest('#hInst') || !installEvt) return; const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (er) {} paintInstall(); });
 const net = () => { $('#offline').style.display = navigator.onLine === false ? 'block' : 'none'; };
 addEventListener('online', net); addEventListener('offline', net); net();
-load(); applyTheme(); restoreFilter(); setTimeout(openShared, 0); addEventListener('hashchange', openShared); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
+(async () => {
+  let alt = null; try { if (window.indexedDB) alt = await Promise.race([idbGet('state'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  load(alt); applyTheme(); restoreFilter(); setTimeout(openShared, 0); addEventListener('hashchange', openShared); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
+  if (alt !== S) flushIdb();
 fixOldCards();
 { const n = dropPocket(); if (n) { renderAll(); toast(`Removed ${n} TCG Pocket card${n === 1 ? '' : 's'} (digital only)`); } }
+})();
 }
 </script>
 </body>
