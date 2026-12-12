@@ -116,7 +116,8 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 .strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.strip::-webkit-scrollbar{display:none}
 .strip .pk{flex:0 0 84px}
 .note{display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px 14px;border-radius:16px;border:1px solid #ffd16655;background:#ffd16612}
-.note div{flex:1;font-size:14px;color:var(--dim)}.note b{display:block;color:var(--ink);font:700 15px var(--disp)}
+.note div{flex:1;font-size:14px;color:var(--dim)}
+.note.warn{border-color:#ff5c8666;background:#ff5c8612}.note b{display:block;color:var(--ink);font:700 15px var(--disp)}
 .qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
 </style>
 <section class="view on" id="v-home">
@@ -333,7 +334,7 @@ textarea.in{min-height:110px;font-size:13px}
     <p class="msg">Lists live in this browser only. Copy a backup now and then and keep it in Notes.</p>
     <div class="acts"><button class="btn" id="bkFile">Save backup file</button><button class="btn alt" id="bkCopy">Copy backup as text</button><label class="btn alt" style="display:grid;place-items:center;cursor:pointer">Restore from a backup file<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div>
     <textarea class="in" id="bkTxt" placeholder="Paste a backup here to restore it" style="margin-top:8px"></textarea>
-    <div class="acts"><button class="btn alt" id="bkLoad">Restore from pasted backup</button></div>
+    <div class="acts"><button class="btn alt" id="bkLoad">Restore from pasted backup</button><button class="btn alt" id="bkUndo" style="display:none;white-space:normal"></button></div>
   </details>
 </section>
 </main>
@@ -666,6 +667,12 @@ function quickToggle(k) {
 
 /* ---------- card sheet ---------- */
 let sheetOpen = false, skipPop = false;
+/* typing saves shortly after you stop; leaving or locking the phone saves right away */
+let saveT = null;
+function saveSoon() { clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save(); }, 400); }
+function flushSave() { const n = $('#cNote'); if (n && openSheet.card) openSheet.card.note = n.value.trim(); if (saveT || (n && openSheet.card)) { clearTimeout(saveT); saveT = null; save(); } }
+addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 function openSheet(html) {
   if (vfStream && !/id="vfV"/.test(html)) stopCam();
   const sh = $('#sh'); sh.onclick = null;
@@ -741,7 +748,9 @@ function openCard(k) {
   if (prev) $('#cPrev').onclick = () => openCard(prev.k);
   if (next) $('#cNext').onclick = () => openCard(next.k);
   $('#cGot').onclick = () => { const y = $('#sh').scrollTop, r = toggleGot(c); renderBinder(); openCard(c.k); $('#sh').scrollTop = y; toast(r.msg, () => { r.undo(); if (openSheet.card === c) openCard(c.k); }); };
-  const pd = $('#cPaid'); if (pd) pd.onchange = e => { const v = parseFloat(e.target.value); c.paid = v >= 0 ? Math.round(v * 100) / 100 : null; save(); paintPrice(c); };
+  $('#cNote').oninput = e => { c.note = e.target.value.trim(); saveSoon(); };
+  const pd = $('#cPaid'); if (pd) pd.oninput = e => { const v = parseFloat(e.target.value); c.paid = v >= 0 ? Math.round(v * 100) / 100 : null; saveSoon(); };
+  if (pd) pd.onchange = e => { const v = parseFloat(e.target.value); c.paid = v >= 0 ? Math.round(v * 100) / 100 : null; save(); paintPrice(c); };
   $('#cAdd').onclick = () => addToOther(c);
   $('#cDel').onclick = () => { const idx = l.cards.indexOf(c); l.cards.splice(idx, 1); save(); closeSheet(); renderBinder(); toast(`Removed ${c.name}`, () => { l.cards.splice(idx, 0, c); save(); renderBinder(); }); };
 }
@@ -1040,7 +1049,7 @@ function openPreview(c, alts, sure, from) {
   $('#pvAdd').onclick = () => addToOther(c, true);
   if ($('#pvAll')) $('#pvAll').onclick = () => showMatches(alts);
   if ($('#pvAgain')) $('#pvAgain').onclick = () => startScan();
-  if ($('#pvToggle')) $('#pvToggle').onclick = () => { toggleResult(c.k, c); openPreview(c, alts, sure, from); };
+  if ($('#pvToggle')) $('#pvToggle').onclick = () => { if (toggleResult(c.k, c) !== 'ask') openPreview(c, alts, sure, from); };
   $('#sh').onclick = e => { const b = e.target.closest('[data-sk]'); if (b) { pick(b.dataset.sl); show('binder'); openCard(b.dataset.sk); } };
 }
 function showMatches(alts) {
@@ -1237,7 +1246,15 @@ function renderResults() {
 }
 function toggleResult(k, given) {
   const l = tgt();
-  if (inList(l, k)) { const gone = l.cards.filter(c => c.k === k || c.base === k); l.cards = l.cards.filter(c => !gone.includes(c)); toast('Removed from ' + l.name, () => { l.cards.push(...gone); save(); renderResults(); renderHeader(); }); }
+  if (inList(l, k)) {
+    const all = l.cards.filter(c => c.k === k || c.base === k), open = all.filter(c => !c.got), got = all.length - open.length;
+    const drop = gone => { const before = l.cards.slice(); l.cards = l.cards.filter(c => !gone.includes(c)); save(); renderResults(); renderHeader();
+      toast(`Removed from ${l.name}${gone.length < all.length ? ` · kept the ${got} you've got` : ''}`, () => { l.cards = before; save(); renderResults(); renderHeader(); }); };
+    if (open.length) return drop(open);
+    // every version here is already checked off: those carry what you paid and your notes, so ask first
+    ask(`You've already got ${all.length > 1 ? 'these' : 'this card'} in ${l.name}. Remove ${all.length > 1 ? 'them' : 'it'} anyway, along with what you paid and your notes?`, null, 'Remove', () => drop(all), true);
+    return 'ask';
+  }
   else { const c = given || results.find(r => r.k === k); if (!c) return; l.cards.push({...c, got: false, note: ''}); toast('Added to ' + l.name, () => { l.cards = l.cards.filter(x => x.k !== c.k || x.got); save(); renderResults(); renderHeader(); }); }
   save(); renderResults(); renderHeader();
 }
@@ -1468,21 +1485,57 @@ $('#v-home').onclick = e => {
 };
 $('#prules').oninput = e => { const v = parseFloat(e.target.value); if (!(v >= 0)) return; if (e.target.id === 'pcap') S.cap = v; else if (e.target.dataset.c) S.pct[e.target.dataset.c] = v; save(); };
 $('#bkFile').onclick = downloadBackup;
-function restoreText(txt) { try { const d = cleanBackup(JSON.parse(txt)); if (S.ai && S.ai.key) d.ai = {...(d.ai || {}), key: S.ai.key}; ask(`Replace everything on this phone with this backup (${d.lists.length} list${d.lists.length === 1 ? '' : 's'}, ${d.lists.reduce((s, l) => s + l.cards.length, 0)} cards)?`, null, 'Restore', () => { S = d; save(); renderAll(); paintLangs(); renderRules(); renderRecent(); toast('Restored'); }, true); } catch (e) { toast("That doesn't look like a backup"); } }
+const SNAP = KEY + '.beforeRestore';
+const snapInfo = () => { try { const s = JSON.parse(localStorage.getItem(SNAP)); return s && s.S && Array.isArray(s.S.lists) ? s : null; } catch (e) { return null; } };
+function renderUndoRestore() {
+  const s = snapInfo(), b = $('#bkUndo'); if (!b) return;
+  b.style.display = s ? '' : 'none';
+  if (s) b.textContent = `Undo the last restore (put back the ${s.S.lists.length} list${s.S.lists.length === 1 ? '' : 's'} from ${new Date(s.at).toLocaleDateString()})`;
+}
+function afterSwap() { save(); pick(S.cur); paintLangs(); renderRules(); renderRecent(); renderUndoRestore(); }
+function undoRestore() {
+  const s = snapInfo(); if (!s) return;
+  const key = S.ai && S.ai.key; S = s.S; if (key) S.ai = {...(S.ai || {}), key};
+  localStorage.removeItem(SNAP); afterSwap(); toast('Your lists from before the restore are back');
+}
+function restoreText(txt) {
+  let d; try { d = cleanBackup(JSON.parse(txt)); } catch (e) { return toast("That doesn't look like a backup"); }
+  const cards = d.lists.reduce((s, l) => s + l.cards.length, 0), mine = S.lists.reduce((s, l) => s + l.cards.length, 0);
+  openSheet(`<h3>Restore a backup</h3><p class="meta">This backup has ${d.lists.length} list${d.lists.length === 1 ? '' : 's'} and ${cards.toLocaleString()} card${cards === 1 ? '' : 's'}: ${esc(d.lists.map(l => l.name).slice(0, 4).join(', '))}${d.lists.length > 4 ? '…' : ''}</p>
+    <div class="acts"><button class="btn" id="rsAdd">Add these lists to mine</button><button class="btn red" id="rsRep">Replace my ${S.lists.length} list${S.lists.length === 1 ? '' : 's'} (${mine.toLocaleString()} card${mine === 1 ? '' : 's'})</button><button class="btn alt" id="rsNo">Cancel</button></div>
+    <p class="msg" style="margin-top:12px">Adding keeps everything you have. Replacing keeps a copy of your current lists on this phone so you can undo it later under Back up.</p>`);
+  $('#sh').onclick = null; $('#rsNo').onclick = closeSheet;
+  $('#rsAdd').onclick = () => {
+    const names = new Set(S.lists.map(l => l.name)), added = d.lists.map(l => ({...l, id: uid(), name: names.has(l.name) ? l.name + ' (from backup)' : l.name}));
+    S.lists.push(...added); save(); closeSheet(); renderAll();
+    toast(`Added ${added.length} list${added.length === 1 ? '' : 's'}`, () => { S.lists = S.lists.filter(l => !added.includes(l)); save(); renderAll(); });
+  };
+  $('#rsRep').onclick = () => {
+    const key = S.ai && S.ai.key, go = () => { if (key) d.ai = {...(d.ai || {}), key}; S = d; closeSheet(); afterSwap(); toast('Restored', snapInfo() ? undoRestore : null); };
+    try { localStorage.setItem(SNAP, JSON.stringify({at: Date.now(), S: JSON.parse(backupText())})); go(); }
+    catch (e) { ask("There's no room on this phone to keep an undo copy of your current lists. Save a backup file first if you might want them back. Replace anyway?", null, 'Replace anyway', go, true); }
+  };
+}
 $('#bkIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => restoreText(r.result); r.readAsText(f); e.target.value = ''; };
 $('#bkCopy').onclick = async () => { const t = backupText(); S.backupAt = Date.now(); save(); try { await navigator.clipboard.writeText(t); toast('Backup copied. Paste it into Notes.'); } catch (e) { $('#bkTxt').value = t; $('#bkTxt').select(); toast('Select all and copy the text below'); } };
 $('#bkLoad').onclick = () => restoreText($('#bkTxt').value);
+$('#bkUndo').onclick = () => { const s = snapInfo(); if (s) ask(`Swap your current lists for the ${s.S.lists.length} you had before the last restore?`, null, 'Put them back', undoRestore, true); };
 
 /* Android: offer "Install app" when Chrome says the site can be installed */
 let installEvt = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const paintInstall = () => { const h = $('#hInstall'); if (h) h.innerHTML = installEvt && !standalone() ? '<div class="note" style="border-color:#3fe0ff66;background:#3fe0ff10"><div><b>Install the app</b>Opens full screen from your home screen, like any other app.</div><button class="btn" id="hInst" style="padding:0 16px">Install</button></div>' : ''; };
+const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const SHARE = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+const paintInstall = () => { const h = $('#hInstall'); if (!h) return;
+  if (isIOS && !standalone() && !(S.iosLater > Date.now())) return h.innerHTML = `<div class="note warn"><div><b>Add this app to your Home Screen</b>On iPhone, Safari can erase your lists if you don't open this site for a week. Apps on the Home Screen keep their lists. In Safari, tap ${SHARE} Share, then <b style="display:inline;font:inherit;color:var(--ink)">Add to Home Screen</b>.</div><button class="btn alt" id="hLater" style="padding:0 14px">Later</button></div>`;
+  h.innerHTML = installEvt && !standalone() ? '<div class="note" style="border-color:#3fe0ff66;background:#3fe0ff10"><div><b>Install the app</b>Opens full screen from your home screen, like any other app.</div><button class="btn" id="hInst" style="padding:0 16px">Install</button></div>' : ''; };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall(); });
 addEventListener('appinstalled', () => { installEvt = null; paintInstall(); toast('Installed. Open it from your home screen.'); });
+document.addEventListener('click', e => { if (e.target.closest('#hLater')) { S.iosLater = Date.now() + 3 * 864e5; save(); paintInstall(); } });
 document.addEventListener('click', async e => { if (!e.target.closest('#hInst') || !installEvt) return; const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (er) {} paintInstall(); });
 const net = () => { $('#offline').style.display = navigator.onLine === false ? 'block' : 'none'; };
 addEventListener('online', net); addEventListener('offline', net); net();
-load(); restoreFilter(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
+load(); restoreFilter(); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
 { const n = dropPocket(); if (n) { renderAll(); toast(`Removed ${n} TCG Pocket card${n === 1 ? '' : 's'} (digital only)`); } }
 }
 </script>
