@@ -480,7 +480,8 @@ $('#toastU').onclick = () => { if (undoFn) { const f = undoFn; undoFn = null; f(
 const setOf = id => id.slice(0, id.lastIndexOf('-'));
 function numKey(n) { const m = String(n || '').match(/(\d+)/); return m ? +m[1] : 9999; }
 function sortCards(a) {
-  return a.slice().sort((x, y) => (x.date || '9999').localeCompare(y.date || '9999') || (x.set || '').localeCompare(y.set || '') || numKey(x.num) - numKey(y.num) || String(x.num).localeCompare(String(y.num)));
+  const plain = n => /^\d+$/.test(String(n || '')) ? 0 : 1, pre = n => String(n || '').replace(/\d.*$/, '');
+  return a.slice().sort((x, y) => (x.date || '9999').localeCompare(y.date || '9999') || (x.set || '').localeCompare(y.set || '') || plain(x.num) - plain(y.num) || pre(x.num).localeCompare(pre(y.num)) || numKey(x.num) - numKey(y.num) || String(x.num).localeCompare(String(y.num)));
 }
 
 /* ---------- prices ---------- */
@@ -829,13 +830,22 @@ function paintPrice(c, st) {
 /* ---------- new binder: pick Pokémon and options, then fill it from the card database ---------- */
 function dexRow(name) { const l = name.trim().toLowerCase(); return DEX.find(r => r[0] && r[0].toLowerCase() === l) || DEX.find(r => r[1] === name.trim()); }
 function binderWizard() {
-  const st = {mons: [], lang: 'both', vers: 'all', tag: true, cameo: true, name: '', named: false};
+  const st = {mode: 'mon', mons: [], set: null, secret: true, lang: 'both', vers: 'all', tag: true, cameo: true, name: '', named: false};
   const famOf = m => { const r = dexRow(m); return r && r[4] ? DEX.filter(x => x[4] === r[4] && x[0] !== r[0] && !st.mons.includes(x[0])).map(x => x[0]) : []; };
   const draw = keepFocus => {
     const y = sheetOpen ? $('#sh').scrollTop : 0;
-    if (!st.named) st.name = st.mons.length ? (st.mons.length > 3 ? st.mons[0] + ' family' : st.mons.join(' & ')) + ' binder' : '';
+    if (!st.named) st.name = st.mode === 'set' ? (st.set ? st.set.name + (st.vers === 'all' ? ' master set' : ' binder') : '') : st.mons.length ? (st.mons.length > 3 ? st.mons[0] + ' family' : st.mons.join(' & ')) + ' binder' : '';
     const fam = [...new Set(st.mons.flatMap(famOf))], unknownCameo = st.mons.filter(m => !BAKED.includes(m));
-    openSheet(`<div class="wz"><h3>New binder</h3><p class="meta">Pick Pokémon and what to include. The binder fills itself in release order.</p>
+    const setUI = `<label class="lab" for="wzSet">Set</label>
+      ${st.set ? `<div class="mons"><button class="chip on" id="wzSetX" aria-label="Remove ${esc(st.set.name)}">${esc(st.set.label)} <span aria-hidden="true" style="font-weight:700">×</span></button></div>` : `<input class="in" id="wzSet" list="setList" placeholder="Type a set, e.g. Base Set, 151, Evolving Skies" autocomplete="off"><datalist id="setList">${setOpts().map(o => `<option value="${esc(o.label)}">`).join('')}</datalist>`}
+      <label class="lab">Versions</label>
+      <div class="seg" style="--n:2" id="wzVers">${[['all', 'Master set'], ['one', 'One per card']].map(([k, v]) => `<button data-v="${k}" class="${st.vers === k ? 'on need' : ''}">${v}</button>`).join('')}</div>
+      <p class="hint" style="text-align:left;margin:6px 2px 0">${st.vers === 'all' ? 'Every version gets its own pocket: holo, reverse holo, 1st Edition, special foils and stamps.' : 'One pocket per card number.'}</p>
+      <label class="lab">Also include</label>
+      <button class="tog ${st.secret ? 'on' : ''}" id="wzSecret"><span><b>Secret rares and extras</b><small>Cards numbered past the set size, like 103/102</small></span><i></i></button>`;
+    openSheet(`<div class="wz"><h3>New binder</h3><p class="meta">${st.mode === 'set' ? 'Pick a set. The binder fills itself in card number order.' : 'Pick Pokémon and what to include. The binder fills itself in release order.'}</p>
+      <div class="seg" style="--n:2;margin-top:12px" id="wzMode">${[['mon', 'Pokémon'], ['set', 'Set']].map(([k, v]) => `<button data-v="${k}" class="${st.mode === k ? 'on need' : ''}">${v}</button>`).join('')}</div>
+      ${st.mode === 'set' ? setUI : `
       <label class="lab" for="wzIn">Pokémon</label>
       <div class="mons">${st.mons.map(m => `<button class="chip on" data-rm="${esc(m)}" aria-label="Remove ${esc(m)}">${esc(m)} <span aria-hidden="true" style="font-weight:700">×</span></button>`).join('')}${fam.length ? `<button class="fam" id="wzFam">+ Add family: ${esc(fam.join(', '))}</button>` : ''}</div>
       <form class="srow" id="wzForm" style="margin:0"><input class="in" id="wzIn" list="dexList" placeholder="${st.mons.length ? 'Add another Pokémon' : 'Type a Pokémon, e.g. Eevee'}" autocomplete="off" style="flex:1"><button class="btn alt">Add</button></form>
@@ -847,15 +857,15 @@ function binderWizard() {
       <p class="hint" style="text-align:left;margin:6px 2px 0">${st.vers === 'all' ? 'Holo, reverse holo, 1st Edition and stamped versions each get their own pocket.' : 'One pocket per card, whatever the version.'}</p>
       <label class="lab">Also include</label>
       <button class="tog ${st.tag ? 'on' : ''}" id="wzTag"><span><b>Tag Team cards</b><small>Cards with two Pokémon on them, like Pikachu &amp; Zekrom-GX</small></span><i></i></button>
-      ${st.lang !== 'ja' ? `<button class="tog ${st.cameo ? 'on' : ''}" id="wzCam"><span><b>Cameos</b><small>Cards where it appears in someone else's art.${unknownCameo.length && st.cameo ? ` The card database doesn't track these for ${esc(unknownCameo.join(', '))}, so add them by hand from the <a href="https://www.elitefourum.com/t/list-of-all-pokemon-tcg-cameos-english/31105" target="_blank" rel="noopener" style="color:var(--cy)">community cameo list</a>.` : ''}</small></span><i></i></button>` : ''}
+      ${st.lang !== 'ja' ? `<button class="tog ${st.cameo ? 'on' : ''}" id="wzCam"><span><b>Cameos</b><small>Cards where it appears in someone else's art.${unknownCameo.length && st.cameo ? ` The card database doesn't track these for ${esc(unknownCameo.join(', '))}, so add them by hand from the <a href="https://www.elitefourum.com/t/list-of-all-pokemon-tcg-cameos-english/31105" target="_blank" rel="noopener" style="color:var(--cy)">community cameo list</a>.` : ''}</small></span><i></i></button>` : ''}`}
       <label class="lab" for="wzName">Binder name</label>
       <input class="in" id="wzName" value="${esc(st.name)}" placeholder="My binder">
-      <button class="btn" id="wzGo" style="width:100%;margin-top:16px" ${st.mons.length ? '' : 'disabled'}>Build my binder</button></div>`);
+      <button class="btn" id="wzGo" style="width:100%;margin-top:16px" ${(st.mode === 'set' ? st.set : st.mons.length) ? '' : 'disabled'}>Build my binder</button></div>`);
     $('#sh').scrollTop = y;
     if (keepFocus) setTimeout(() => $('#wzIn') && $('#wzIn').focus(), 30);
     const add = v => { const r = dexRow(v || ''); if (!r) { if (v.trim()) toast(`Couldn't find a Pokémon called ${v.trim()}`); return; } if (!st.mons.includes(r[0])) st.mons.push(r[0]); draw(true); };
-    $('#wzForm').onsubmit = e => { e.preventDefault(); add($('#wzIn').value); };
-    $('#wzIn').onchange = e => { if (dexRow(e.target.value)) add(e.target.value); };
+    if ($('#wzForm')) { $('#wzForm').onsubmit = e => { e.preventDefault(); add($('#wzIn').value); }; $('#wzIn').onchange = e => { if (dexRow(e.target.value)) add(e.target.value); }; }
+    if ($('#wzSet')) $('#wzSet').onchange = e => { const o = setOpts().find(x => x.label === e.target.value.trim()) || setOpts().find(x => x.name.toLowerCase() === e.target.value.trim().toLowerCase()); if (o) { st.set = o; draw(); } else if (e.target.value.trim()) toast(`Couldn't find a set called ${e.target.value.trim()}`); };
     $('#wzName').oninput = e => { st.name = e.target.value; st.named = true; };
     $('#sh').onclick = e => {
       const rm = e.target.closest('[data-rm]'); if (rm) { st.mons = st.mons.filter(m => m !== rm.dataset.rm); return draw(); }
@@ -864,10 +874,54 @@ function binderWizard() {
       const vr = e.target.closest('#wzVers [data-v]'); if (vr) { st.vers = vr.dataset.v; return draw(); }
       if (e.target.closest('#wzTag')) { st.tag = !st.tag; return draw(); }
       if (e.target.closest('#wzCam') && !e.target.closest('a')) { st.cameo = !st.cameo; return draw(); }
-      if (e.target.closest('#wzGo')) buildBinder({...st, name: st.name.trim() || 'My binder'});
+      const md = e.target.closest('#wzMode [data-v]'); if (md) { st.mode = md.dataset.v; return draw(); }
+      if (e.target.closest('#wzSetX')) { st.set = null; return draw(); }
+      if (e.target.closest('#wzSecret')) { st.secret = !st.secret; return draw(); }
+      if (e.target.closest('#wzGo')) (st.mode === 'set' ? buildSetBinder : buildBinder)({...st, name: st.name.trim() || 'My binder'});
     };
   };
   draw();
+}
+/* every set in the built-in table, newest first, with its language; TCG Pocket sets are left out */
+let setOptsCache = null;
+function setOpts() {
+  if (setOptsCache) return setOptsCache;
+  const LN = {en: 'English', ja: 'Japanese', 'zh-cn': 'Chinese'};
+  return setOptsCache = Object.entries(SETS).map(([k, v]) => {
+    const ja = k.startsWith('ja:'), id = ja ? k.slice(3) : k; if (isPocket(id)) return null;
+    const lang = ja || /[\u3040-\u30ff]/.test(v[1]) ? 'ja' : /[\u4e00-\u9fff]/.test(v[1]) ? 'zh-cn' : 'en';
+    return {id, lang, name: v[1], date: v[0] || '', total: v[2] || 0, label: `${v[1]} · ${(v[0] || '').slice(0, 4)} · ${LN[lang]}`};
+  }).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date)).map((o, i, all) => all.some((x, j) => j !== i && x.label === o.label) ? {...o, label: o.label + ' (' + o.id + ')'} : o);
+}
+async function expandAll(cards, run, bar, msg) {
+  const q = cards.slice(), out = []; let done = 0;
+  const w = async () => { while (q.length && !run.stop) { const c = q.shift(); try { const d = await cardData(c.lang, c.id); out.push(...expandVersions(c, d)); } catch (e) { out.push(c); } done++; bar(done / cards.length); msg(`Looking up versions and prices… ${done} of ${cards.length}`); } };
+  await Promise.all([w(), w(), w(), w(), w(), w()]);
+  return out;
+}
+async function buildSetBinder(st) {
+  const s = st.set, run = building = {stop: false};
+  openSheet(`<h3>Building ${esc(st.name)}</h3><div class="pbar"><i id="bbBar"></i></div><p class="msg" id="bbMsg">Getting the card list for ${esc(s.name)}…</p><button class="btn alt" id="bbStop" style="width:100%">Cancel</button>`);
+  $('#bbStop').onclick = () => { run.stop = true; closeSheet(); toast('Binder not created'); };
+  const bar = p => { const b = $('#bbBar'); if (b) b.style.width = Math.round(p * 100) + '%'; }, msg = m => { const e = $('#bbMsg'); if (e) e.textContent = m; };
+  let d = null, lang = s.lang;
+  for (const g of [s.lang, ...['en', 'ja', 'zh-cn', 'zh-tw'].filter(x => x !== s.lang)]) {
+    try { const r = await tfetch(API + g + '/sets/' + encodeURIComponent(s.id), {}, 15000); if (r.ok) { const j = await r.json(); if (j && Array.isArray(j.cards) && j.cards.length) { d = j; lang = g; break; } } } catch (e) { if (navigator.onLine === false) break; }
+    if (run.stop) return;
+  }
+  if (run.stop) return;
+  building = null;
+  if (!d) { openSheet(`<h3>${navigator.onLine === false ? 'No signal' : "Couldn't get that set"}</h3><p class="msg">${navigator.onLine === false ? 'Building a binder needs a connection to the card database. Try again when you have signal.' : `The card database didn't return a card list for ${esc(s.name)}. Try again in a bit, or build it from Pokémon instead.`}</p><button class="btn" id="bbOk" style="width:100%">OK</button>`); $('#bbOk').onclick = closeSheet; return; }
+  building = run;
+  const off = (d.cardCount && d.cardCount.official) || s.total || 0, setName = d.name || s.name, date = d.releaseDate || s.date || '';
+  let cards = d.cards.filter(b => !pocketCard(b) && (st.secret || !off || !/^\d+$/.test(b.localId) || numKey(b.localId) <= off))
+    .map(b => ({k: lang + ':' + b.id, id: b.id, lang, name: b.name, num: b.localId, set: s.id, setName, date, img: b.image ? b.image + '/low.webp' : ''}));
+  if (st.vers === 'all') { msg(`${cards.length} cards. Looking up versions and prices…`); cards = await expandAll(cards, run, bar, msg); if (run.stop) return; }
+  building = null;
+  const l = {id: uid(), name: st.name, kind: 'binder', cards: sortCards(cards.map(c => ({...c, got: false, note: ''}))), made: {set: s.id, lang, vers: st.vers, secret: st.secret}};
+  if (cards.some(c => c.price)) l.pricedAt = new Date().toLocaleDateString();
+  S.lists.push(l); save(); closeSheet(); pick(l.id); show('binder');
+  toast(`${l.name}: ${cards.length} pockets`);
 }
 function nameHits(cardName, mon, lang) {
   const r = dexRow(mon); const term = lang === 'en' ? r[0] : r[1]; if (!term) return false;
@@ -910,7 +964,7 @@ function expandVersions(c, d) {
     const x = {...c, k: c.k + '|' + f.slug, base: c.k, v: f.label, vs: f.short, vt: v.ty, v1: f.first ? 1 : 0};
     x.price = parsePricing(d, x); out.push(x);
   }
-  return out;
+  return out.sort((a, b) => b.v1 - a.v1); // 1st Edition first, as collectors file them
 }
 let building = null;
 async function buildBinder(st) {
@@ -1431,7 +1485,7 @@ function renderHome() {
   $('#hRing').style.opacity = got ? 1 : 0;
   $('#hHero').style.display = n ? '' : 'none';
   $('#hWelcome').innerHTML = n ? '' : `<div class="welcome"><h2>Hit List Binder</h2><p>Keep track of the Pokémon cards you're hunting, with pictures, release order and a fair price to pay.</p>
-    <ol><li><b>Build a binder.</b> Pick a Pokémon and it fills with every card, nine to a page, oldest first.</li><li><b>Or make a hit list</b> of the exact cards you want for a show or shop.</li><li><b>At the table,</b> tap the circle on a card when you buy it.</li></ol>
+    <ol><li><b>Build a binder.</b> Pick a Pokémon or a whole set and it fills with every card, nine to a page.</li><li><b>Or make a hit list</b> of the exact cards you want for a show or shop.</li><li><b>At the table,</b> tap the circle on a card when you buy it.</li></ol>
     <div class="qa" style="margin-top:14px"><button class="btn" id="wNewB">New binder</button><button class="btn alt" data-go="search">Search cards</button></div>
     <p class="fine">Everything stays on this phone. Nobody else sees your lists.</p></div>`;
   $('#hStats').innerHTML = `<span class="stat"><b>${got.toLocaleString()}</b> of ${n.toLocaleString()} got</span>${spent ? `<span class="stat">Spent <b>$${Math.round(spent).toLocaleString()}</b></span>` : ''}<span class="stat"><b>${S.lists.length}</b> ${S.lists.length === 1 ? 'list' : 'lists'}</span>${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}`;
