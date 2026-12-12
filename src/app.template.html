@@ -803,7 +803,7 @@ function fixOldCards() {
     if (c.set && c.id) { const r = setRow(c.lang, c.set), ja = SETS['ja:' + c.set]; if (r[1] && ((ja && c.lang === 'en' && c.setName === ja[1]) || c.setName === 'McDonald')) { c.setName = r[1]; c.date = r[0]; } }
     if (c.v) { c.v = tidy(c.v); if (c.vs) c.vs = tidy(c.vs); }
     if (c.v && /^Unlimited .* · Unlimited$/.test(c.v)) { c.v = c.v.replace(/ · Unlimited$/, ''); if (c.vs) c.vs = c.vs.replace(/ Unlimited$/, ''); }
-    if (c.v && / · 1999 2000 copyright$/.test(c.v)) { c.v = c.v.replace('1999 2000 copyright', '1999–2000 copyright'); if (c.vs) c.vs = c.vs.replace(/ stamp$/, ' ©99–00'); }
+    if (c.v && / · 1999[ –]2000 copyright$/.test(c.v)) { c.v = c.v.replace('1999 2000 copyright', '1999–2000 copyright'); if (c.vs) c.vs = c.vs.replace(/ stamp$/, ' ©99–00'); }
     if (c.v === 'Non-holo' && ULTRA_NAME.test(c.name || '')) { c.v = 'Holo'; c.vs = 'Holo'; c.vt = 'holo'; }
     if (JSON.stringify([c.setName, c.date, c.v, c.vs, c.vt]) !== before) n++;
   }
