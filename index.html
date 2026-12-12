@@ -429,6 +429,13 @@ function load() {
   // flags from the old built-in binders; nothing is added from them any more
   if ('seedGengar' in S || 'seeds' in S) { delete S.seedGengar; delete S.seeds; save(); }
 }
+/* TCG Pocket cards are digital only; take out any that were added from search before they were filtered */
+function dropPocket() {
+  let n = 0;
+  for (const l of S.lists) { const keep = l.cards.filter(c => !(c.id && isPocket(c.set || setOf(c.id)))); n += l.cards.length - keep.length; l.cards = keep; }
+  if (n) save();
+  return n;
+}
 
 function save() { try { S.changedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save. Storage may be full.'); } }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
@@ -975,7 +982,7 @@ function paintScan(img, p) {
 /* find the exact printing in the full card database, not just in your lists */
 async function apiCards(lang, q) {
   const r = await fetch(API + lang + '/cards?' + q); if (!r.ok) throw new Error(r.status);
-  const d = await r.json(); return Array.isArray(d) ? d : [];
+  const d = await r.json(); return Array.isArray(d) ? d.filter(b => !isPocket(setOf(b.id))) : []; // TCG Pocket is digital only
 }
 async function findExact(p, text, lang) {
   const n = p.nums[0], code = p.codes[0], low = (text || '').toLowerCase();
@@ -1175,7 +1182,7 @@ async function search(q, fromScan) {
     try {
       const r = await fetch(API + g + '/cards?name=' + encodeURIComponent(term));
       if (!r.ok) { notes.push(r.status >= 500 ? `${SHORT[g]} database is down right now` : `${SHORT[g]} isn't available in the database`); return []; }
-      const data = await r.json();
+      const data = (await r.json() || []).filter?.(b => !isPocket(setOf(b.id))) || []; // TCG Pocket is digital only
       if (!Array.isArray(data) || !data.length) { notes.push(`no ${SHORT[g]} results`); return []; }
       return data.map(b => { const sid = setOf(b.id), s = SETS[sid] || []; return {k: g + ':' + b.id, id: b.id, lang: g, name: b.name, num: b.localId, set: sid, setName: s[1] || sid, date: s[0] || '', img: b.image ? b.image + '/low.webp' : ''}; });
     } catch (e) { notes.push(navigator.onLine === false ? `${SHORT[g]}: you're offline` : `${SHORT[g]} couldn't load (check signal)`); return []; }
@@ -1474,6 +1481,7 @@ document.addEventListener('click', async e => { if (!e.target.closest('#hInst') 
 const net = () => { $('#offline').style.display = navigator.onLine === false ? 'block' : 'none'; };
 addEventListener('online', net); addEventListener('offline', net); net();
 load(); restoreFilter(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
+{ const n = dropPocket(); if (n) { renderAll(); toast(`Removed ${n} TCG Pocket card${n === 1 ? '' : 's'} (digital only)`); } }
 }
 </script>
 </body>
