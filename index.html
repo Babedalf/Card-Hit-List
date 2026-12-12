@@ -104,6 +104,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 .r2{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:8px}.r2::-webkit-scrollbar{display:none}
 .r2:empty{display:none}
 .chip{flex:none;border:1px solid rgb(var(--w) / 0.094);background:rgb(var(--w) / 0.031);border-radius:999px;padding:7px 14px;min-height:44px;font-size:14px;font-weight:500;white-space:nowrap;transition:background .15s}
+.setsel{appearance:none;-webkit-appearance:none;padding-right:30px;max-width:240px;text-overflow:ellipsis;background-image:linear-gradient(45deg,#0000 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,#0000 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .chip.on{background:var(--holo);border-color:transparent;color:#120c22;font-weight:700}
 .find{display:none;margin-top:8px}.find.on{display:block}
 .in{width:100%;background:rgb(var(--w) / 0.039);border:1px solid rgb(var(--w) / 0.094);border-radius:13px;padding:11px 14px;font-size:16px;min-height:46px}
@@ -296,6 +297,7 @@ summary{font:600 15px var(--disp);min-height:44px;padding:10px 0;margin:-10px 0;
   <div class="r2" id="sLangs" style="padding-top:10px"></div>
   <div class="r2" id="recent" style="padding-top:6px"></div>
   <div class="r2" id="sSort" style="padding-top:6px;display:none"></div>
+  <div class="r2" id="sFilt" style="padding-top:6px"></div>
   <div class="msg" id="sMsg" style="min-height:20px">Type an English name. Japanese and Chinese names are filled in for you. Tap a card to see its prices, or + to add it.</div>
   <div id="sAllRow" style="display:none;margin-bottom:10px"><button class="btn alt" id="sAll" style="width:100%"></button></div>
   <div class="res-grid" id="sRes"></div>
@@ -1383,8 +1385,16 @@ function localName(q, lang) {
   if (!best) return q;
   return lang === 'ja' ? best[1] : lang === 'zh-cn' ? best[2] || best[3] : best[3] || best[2];
 }
+let sF = {lang: '', set: ''};
+function splitSet(q) {
+  const ql = ' ' + q.toLowerCase() + ' '; let best = null;
+  for (const o of setOpts()) { const n = o.name.toLowerCase(); if (n.length < 3 || (best && n.length <= best.length)) continue; const i = ql.indexOf(' ' + n + ' '); if (i < 0) continue; const rest = (ql.slice(0, i) + ' ' + ql.slice(i + n.length + 2)).trim(); if (rest) best = {name: o.name, length: n.length, rest}; }
+  return best;
+}
 async function search(q, fromScan) {
   q = q.trim(); if (!q) return;
+  sF = {lang: '', set: ''};
+  const ss = !fromScan && splitSet(q); if (ss) { sF.set = ss.name; q = ss.rest; }
   if (!fromScan) scanNum = null;
   S.recent = [q].concat((S.recent || []).filter(x => x.toLowerCase() !== q.toLowerCase())).slice(0, 8); save(); renderRecent();
   const langs = S.langs.length ? S.langs : ['en'];
@@ -1413,7 +1423,7 @@ const inList = (l, k) => l.cards.some(c => c.k === k || c.base === k);
 const SORTS = [['old', 'Oldest'], ['new', 'Newest'], ['hi', 'Price: high'], ['lo', 'Price: low']];
 const priceOf = c => { const m = market(c); return m ? m.v : null; };
 function viewResults() {
-  const s = S.sSort || 'old', a = results.slice();
+  const s = S.sSort || 'old', a = results.filter(c => (!sF.lang || c.lang === sF.lang) && (!sF.set || c.setName === sF.set));
   if (s === 'new') return sortCards(a).reverse();
   if (s === 'hi' || s === 'lo') return a.sort((x, y) => { const px = priceOf(x), py = priceOf(y); if (px == null && py == null) return 0; if (px == null) return 1; if (py == null) return -1; return s === 'hi' ? py - px : px - py; });
   return a;
@@ -1434,16 +1444,25 @@ function renderSort() {
   const el = $('#sSort'); el.style.display = results.length > 1 ? '' : 'none';
   el.innerHTML = SORTS.map(([k, v]) => `<button class="chip ${(S.sSort || 'old') === k ? 'on' : ''}" data-s="${k}">${v}</button>`).join('');
 }
+function renderFilters() {
+  const el = $('#sFilt'), langs = [...new Set(results.map(c => c.lang))], sets = new Map();
+  for (const c of results) if (!sF.lang || c.lang === sF.lang) { const s = sets.get(c.setName) || {n: 0, d: c.date || ''}; s.n++; sets.set(c.setName, s); }
+  if (sF.set && !sets.has(sF.set)) sets.set(sF.set, {n: 0, d: ''});
+  if (results.length < 2 || (langs.length < 2 && sets.size < 2)) { el.innerHTML = ''; return; }
+  el.innerHTML = (langs.length > 1 ? langs.map(g => `<button class="chip ${sF.lang === g ? 'on' : ''}" data-fl="${g}">${esc(SHORT[g] || g)}</button>`).join('') : '') +
+    (sets.size > 1 || sF.set ? `<select class="chip setsel ${sF.set ? 'on' : ''}" id="sSet" aria-label="Filter by set"><option value="">All sets (${sets.size})</option>${[...sets].sort((a, b) => a[1].d.localeCompare(b[1].d)).map(([n, s]) => `<option value="${esc(n)}" ${n === sF.set ? 'selected' : ''}>${esc(n)} (${s.n})</option>`).join('')}</select>` : '');
+}
 function renderResults() {
   const l = tgt();
-  renderSort();
+  renderSort(); renderFilters();
   $('#sRes').innerHTML = viewResults().map(c => { const h = inList(l, c.k); return `<div class="pk ${h ? 'has' : ''}" data-r="${esc(c.k)}" role="button" tabindex="0" aria-label="${esc(c.name)}, ${esc(c.setName)}. Open card">
     <div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
     ${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="" onerror="this.remove()">` : ''}
     <div class="foot"><span class="tag">${esc(SHORT[c.lang])} · ${esc(c.setName)}</span>${priceOf(c) != null ? `<span class="pr">${market(c).est ? '~' : ''}$${priceOf(c) < 20 ? priceOf(c).toFixed(2) : Math.round(priceOf(c)).toLocaleString()}</span>` : ''}</div>
     <button class="add" data-add="${esc(c.k)}" aria-label="${h ? 'Remove from ' + esc(l.name) : 'Add to ' + esc(l.name)}">${h ? '✓' : '+'}</button></div>`; }).join('');
-  const missing = results.filter(c => !inList(l, c.k)).length;
-  $('#sAllRow').style.display = results.length ? 'block' : 'none';
+  const vis = viewResults(), missing = vis.filter(c => !inList(l, c.k)).length;
+  if (sF.lang || sF.set) $('#sMsg').textContent = `Showing ${vis.length} of ${results.length}${sF.set ? ' from ' + sF.set : ''}${sF.lang ? ' · ' + (LANGS[sF.lang] || sF.lang) : ''}. Tap a card for prices, + to add.`;
+  $('#sAllRow').style.display = vis.length ? 'block' : 'none';
   $('#sAll').textContent = missing ? `Add all ${missing} to ${l.name}` : `All of these are in ${l.name}`;
   $('#sAll').disabled = !missing;
 }
@@ -1727,10 +1746,12 @@ $('#sRes').onclick = e => {
   const a = e.target.closest('[data-add]'); if (a) return toggleResult(a.dataset.add);
   const b = e.target.closest('[data-r]'); if (b) { const v = viewResults(), c = v.find(r => r.k === b.dataset.r); if (c) openPreview(c, v, false, 'search'); }
 };
+$('#sFilt').onclick = e => { const b = e.target.closest('[data-fl]'); if (b) { sF.lang = sF.lang === b.dataset.fl ? '' : b.dataset.fl; renderResults(); } };
+$('#sFilt').onchange = e => { if (e.target.id === 'sSet') { sF.set = e.target.value; renderResults(); } };
 $('#sSort').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sSort = b.dataset.s; save(); renderResults(); if (S.sSort === 'hi' || S.sSort === 'lo') priceResults(); };
 $('#sRes').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('[data-r]')) e.target.click(); };
 $('#sAll').onclick = () => {
-  const l = tgt(), add = results.filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''}));
+  const l = tgt(), add = viewResults().filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''}));
   const go = () => { l.cards.push(...add); save(); renderResults(); renderHeader(); toast(add.length ? `Added ${add.length} cards to ${l.name}` : 'Nothing new to add', add.length ? () => { l.cards = l.cards.filter(c => !add.includes(c)); save(); renderResults(); renderHeader(); } : null); };
   if (add.length > 20) ask(`Add all ${add.length} cards to ${l.name}?`, null, `Add ${add.length} cards`, go); else go();
 };
