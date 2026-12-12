@@ -491,12 +491,19 @@ function market(c) {
     key = cand[0] ?? null;
   } else if (key == null) key = ['normal','holofoil','holo','unlimitedHolofoil','unlimited'].find(x => vs[x] != null) || keys[0];
   if (key != null) return {v: vs[key], cur: '$', src: 'TCGplayer market · ' + (VNAME[key] || key), key};
-  if (p.eur) return {v: p.eur, cur: '€', src: 'Cardmarket trend (euros)'};
+  if (p.eur) { const r = fxRate(); return {v: p.eur * r, cur: '$', est: true, src: `Cardmarket €${p.eur.toFixed(2)} ≈ US$ estimate`}; }
   return null;
+}
+/* euro prices are converted to an estimated US dollar price; the rate refreshes once a day */
+const FX_FALLBACK = 1.12;
+const fxRate = () => (S && S.fx && S.fx.rate > 0.5 && S.fx.rate < 2 ? S.fx.rate : FX_FALLBACK);
+async function refreshFx() {
+  if (S.fx && Date.now() - (S.fx.ts || 0) < 864e5) return;
+  try { const r = await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD'); if (!r.ok) return; const d = await r.json(); const x = d && d.rates && d.rates.USD; if (x > 0.5 && x < 2) { S.fx = {rate: x, date: d.date || '', ts: Date.now()}; save(); renderAll(); } } catch (e) {}
 }
 const money = (cur, v) => cur + (v < 20 ? v.toFixed(2) : Math.round(v).toLocaleString());
 const maxFor = (m, cond) => m.v * (S.cap / 100) * ((S.pct[cond] ?? 100) / 100);
-const nmMax = c => { const m = market(c); return m ? money(m.cur, maxFor(m, 'NM')) : ''; };
+const nmMax = c => { const m = market(c); return m ? (m.est ? '~' : '') + money(m.cur, maxFor(m, 'NM')) : ''; };
 async function fetchPrice(c) {
   if (!c.id) return false;
   const r = await fetch(API + c.lang + '/cards/' + encodeURIComponent(c.id));
@@ -611,7 +618,7 @@ function renderBinder() {
   pg.addEventListener('scroll', () => { const k = Math.round(pg.scrollLeft / (pg.clientWidth + 14)); if (k !== bPage) { bPage = k; sync(); } }, {passive: true});
 }
 function pocket(c) {
-  const img = c.photo || c.img, m = !c.got && market(c), pr = m ? m.cur + Math.ceil(maxFor(m, 'NM')).toLocaleString() : '';
+  const img = c.photo || c.img, m = !c.got && market(c), pr = m ? (m.est ? '~' : '') + m.cur + Math.ceil(maxFor(m, 'NM')).toLocaleString() : '';
   return `<button class="pk ${c.got ? 'got' : ''}" data-k="${esc(c.k)}" aria-label="${esc(c.name)}, ${esc(c.setName)} ${esc(c.num)} ${esc(c.v || '')}${c.got ? ', got' : ''}">
     <div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
     ${img ? `<img loading="lazy" src="${esc(img)}" alt="" onerror="this.remove()">` : ''}
@@ -742,10 +749,11 @@ function paintPrice(c, st) {
   const q = encodeURIComponent(`${c.name} ${c.setName} ${c.num}`);
   let h = '<div class="pbox"><h4>PAY NO MORE THAN</h4>';
   if (m) {
-    h += `<table class="ptab"><tr class="mk"><td>Market · ${esc(m.src)}</td><td>${esc(money(m.cur, m.v))}</td></tr>` +
-      COND.map(([k, n]) => `<tr><td><span class="cd">${k}</span>${esc(n)}</td><td>${esc(money(m.cur, maxFor(m, k)))}</td></tr>`).join('') + '</table>';
+    h += `<table class="ptab"><tr class="mk"><td>Market · ${esc(m.src)}</td><td>${m.est ? '~' : ''}${esc(money(m.cur, m.v))}</td></tr>` +
+      COND.map(([k, n]) => `<tr><td><span class="cd">${k}</span>${esc(n)}</td><td>${m.est ? '~' : ''}${esc(money(m.cur, maxFor(m, k)))}</td></tr>`).join('') + '</table>';
     if (vs.length > 1 && !(c.manual > 0)) h += `<div class="r2">${vs.map(v => `<button class="chip ${v === m.key ? 'on' : ''}" data-vr="${esc(v)}">${esc(VNAME[v] || v)}</button>`).join('')}</div>`;
-    if (c.price && !(c.manual > 0)) h += `<p class="msg" style="margin:6px 0 0">Prices from ${esc(c.price.at)}, ungraded. Check sold listings before a big buy.</p>`;
+    if (m.est) h += `<p class="msg" style="margin:6px 0 0">Rough estimate: there's no US price for this card, so this is the European price converted at €1 = $${fxRate().toFixed(2)}${S.fx && S.fx.date ? ' (rate from ' + esc(S.fx.date) + ')' : ''}. US prices can differ a lot.</p>`;
+    else if (c.price && !(c.manual > 0)) h += `<p class="msg" style="margin:6px 0 0">Prices from ${esc(c.price.at)}, ungraded. Check sold listings before a big buy.</p>`;
   } else {
     h += `<p class="msg">${st === 'loading' ? 'Looking up the market price…' : st === 'fail' ? "Couldn't reach prices. Check your signal, or type a market price below." : 'No market price on file. Japanese and Chinese cards often have none, so check sold listings and type one in.'}</p>`;
   }
@@ -1323,7 +1331,7 @@ addEventListener('appinstalled', () => { installEvt = null; paintInstall(); toas
 document.addEventListener('click', async e => { if (!e.target.closest('#hInst') || !installEvt) return; const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (er) {} paintInstall(); });
 const net = () => { $('#offline').style.display = navigator.onLine === false ? 'block' : 'none'; };
 addEventListener('online', net); addEventListener('offline', net); net();
-load(); paintLangs(); renderRules(); renderRecent(); renderAll();
+load(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
 }
 </script>
 </body>
