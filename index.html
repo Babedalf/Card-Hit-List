@@ -54,7 +54,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 <header class="top">
   <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#120c22" stroke-width="2.4" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.7l-5-4.4 6.4-.7z"/></svg></div>
   <button class="switch" id="switch" aria-label="Switch list"><span><b id="swName">Binder</b><small id="swSub"></small></span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 10l5 5 5-5"/></svg></button>
-  <label class="ib" id="camBtn" aria-label="Scan a card with the camera" role="button" tabindex="0"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg><input type="file" accept="image/*" capture="environment" id="camIn" hidden></label>
+  <button class="ib" id="camBtn" aria-label="Scan a card with the camera"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button><input type="file" accept="image/*" id="camIn" hidden>
   <button class="ib" id="goSearch" aria-label="Add cards"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </header>
 
@@ -204,6 +204,12 @@ body.dragging{-webkit-user-select:none;user-select:none;overflow:hidden}
 .mons{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .mons .chip{display:inline-flex;align-items:center;gap:6px}
 .fam{border:1px dashed #3fe0ff88;background:none;color:var(--cy);border-radius:999px;padding:7px 12px;font:600 13px var(--disp);min-height:36px}
+.vf{position:relative;aspect-ratio:3/4;max-height:58vh;margin:0 auto;border-radius:16px;overflow:hidden;background:#000}
+.vf video{width:100%;height:100%;object-fit:cover;display:block}
+.vfFrame{position:absolute;left:50%;top:50%;width:72%;aspect-ratio:63/88;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px #000a}
+.vfFrame::before,.vfFrame::after{content:"";position:absolute;left:6%;right:6%;height:11%;border:2px dashed #3fe0ffaa;border-radius:6px}
+.vfFrame::before{top:2%}.vfFrame::after{bottom:2%}
+.vfTip{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:600 13px var(--disp);color:#fff;text-shadow:0 1px 4px #000}
 .hint{font-size:12.5px;color:var(--faint);text-align:center;margin-top:10px}
 /* list view */
 .rows{display:grid;gap:8px}
@@ -299,6 +305,17 @@ textarea.in{min-height:110px;font-size:13px}
     <summary>Starter sets</summary>
     <p class="msg">Every English and Japanese card of that Pokémon in the database, one pocket per version (holo, reverse holo, 1st Edition, stamped), plus English cameo cards, in release order. Adding again only fills in what's missing and never touches what you've checked off.</p>
     <div class="acts" id="starters"></div>
+  </details>
+  <details id="aiBox">
+    <summary>Card scanning</summary>
+    <p class="msg">The camera reads the card's name and number on your phone for free. For much better recognition, including glare, Japanese cards and cards that aren't in the database, add your own Anthropic API key. Each scan then sends the photo to Claude, which costs roughly a cent per scan on your Anthropic account. Your key and photos only go from this phone to Anthropic, and the key is never included in backups.</p>
+    <div class="form">
+      <label>Anthropic API key<input class="in" id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+      <label>Recognition<select class="in" id="aiModel"><option value="claude-sonnet-5-5">Most accurate</option><option value="claude-haiku-5-5">Faster and cheaper</option></select></label>
+      <div class="qa" style="margin-top:4px"><button class="btn" id="aiSave">Save key</button><button class="btn alt" id="aiDel">Remove key</button></div>
+      <p class="msg" id="aiState" style="margin:4px 0 0"></p>
+      <p class="msg" style="margin:0">Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--cy)">console.anthropic.com</a> (add a few dollars of credit).</p>
+    </div>
   </details>
   <details>
     <summary>Price rules</summary>
@@ -450,8 +467,9 @@ function cleanBackup(d) {
   if (!d.pct) d.pct = {NM: 100, LP: 85, MP: 65, HP: 45, DMG: 30}; if (d.cap == null) d.cap = 100; if (!Array.isArray(d.langs)) d.langs = ['en','ja','zh-cn'];
   return d;
 }
+function backupText() { const c = {...S}; if (c.ai) c.ai = {model: c.ai.model}; return JSON.stringify(c); }
 function downloadBackup() {
-  const blob = new Blob([JSON.stringify(S)], {type: 'application/json'}), a = document.createElement('a');
+  const blob = new Blob([backupText()], {type: 'application/json'}), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); const dt = new Date(); a.download = `hit-list-backup-${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}.json`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   S.backupAt = Date.now(); save(); renderHome(); toast('Backup saved to your Downloads / Files');
@@ -667,6 +685,7 @@ function quickToggle(k) {
 /* ---------- card sheet ---------- */
 let sheetOpen = false, skipPop = false;
 function openSheet(html) {
+  if (vfStream && !/id="vfV"/.test(html)) stopCam();
   const sh = $('#sh'); sh.onclick = null;
   sh.innerHTML = '<button class="shx" id="shx" aria-label="Close"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + html;
   sh.style.transform = ''; $('#sheet').style.background = '';
@@ -675,6 +694,7 @@ function openSheet(html) {
   if (!sheetOpen) { sheetOpen = true; try { history.pushState({sheet: 1}, ''); } catch (e) {} }
 }
 function closeSheet(fromPop) {
+  stopCam();
   if (!sheetOpen) return;
   const n = $('#cNote'), wasCard = !!openSheet.card; if (n && openSheet.card) { openSheet.card.note = n.value.trim(); save(); }
   openSheet.card = null; sheetOpen = false;
@@ -905,15 +925,23 @@ function getOCR() {
   return ocrP;
 }
 function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res({im, u}); im.onerror = rej; im.src = u; }); }
-function prep(im, [fx, fy, fw, fh], target) {
-  const sw = im.naturalWidth * fw, sh = im.naturalHeight * fh, k = target / Math.max(sw, sh);
+function prep(im, [fx, fy, fw, fh], target, bin) {
+  const IW = im.naturalWidth || im.width, IH = im.naturalHeight || im.height;
+  const sw = IW * fw, sh = IH * fh, k = target / Math.max(sw, sh);
   const cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
   const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
-  g.drawImage(im, im.naturalWidth * fx, im.naturalHeight * fy, sw, sh, 0, 0, cv.width, cv.height);
+  g.drawImage(im, IW * fx, IH * fy, sw, sh, 0, 0, cv.width, cv.height);
   const d = g.getImageData(0, 0, cv.width, cv.height), p = d.data; let lo = 255, hi = 0;
   for (let i = 0; i < p.length; i += 4) { const y = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2]; p[i] = y; if (y < lo) lo = y; if (y > hi) hi = y; }
   const span = Math.max(1, hi - lo);
-  for (let i = 0; i < p.length; i += 4) { const y = (p[i] - lo) * 255 / span; p[i] = p[i + 1] = p[i + 2] = y; }
+  const hist = new Array(256).fill(0);
+  for (let i = 0; i < p.length; i += 4) { const y = (p[i] - lo) * 255 / span; p[i] = p[i + 1] = p[i + 2] = y; hist[y | 0]++; }
+  if (bin) { // Otsu threshold: crisp black text on white, flipped if the band is dark
+    const tot = p.length / 4; let sum = 0, sB = 0, wB = 0, best = 0, th = 128; for (let i = 0; i < 256; i++) sum += i * hist[i];
+    for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; th = i; } }
+    let dark = 0; for (let i = 0; i < p.length; i += 4) { const on = p[i] > th; p[i] = p[i + 1] = p[i + 2] = on ? 255 : 0; if (!on) dark++; }
+    if (dark > tot / 2) for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = 255 - p[i];
+  }
   g.putImageData(d, 0, 0); return cv;
 }
 function lev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; const m = []; for (let i = 0; i <= a.length; i++) { m[i] = [i]; for (let j = 1; j <= b.length; j++) m[i][j] = i ? Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; } return m[a.length][b.length]; }
@@ -965,16 +993,18 @@ async function apiCards(lang, q) {
   const r = await fetch(API + lang + '/cards?' + q); if (!r.ok) throw new Error(r.status);
   const d = await r.json(); return Array.isArray(d) ? d : [];
 }
-async function findExact(p, text) {
-  const n = p.nums[0], code = p.codes[0], name = p.names[0], low = (text || '').toLowerCase();
+async function findExact(p, text, lang) {
+  const n = p.nums[0], code = p.codes[0], low = (text || '').toLowerCase();
+  const jaRow = lang === 'ja' && p.names[0] ? dexRow(p.names[0]) : null, g0 = jaRow && jaRow[1] ? 'ja' : 'en';
+  const name = g0 === 'ja' ? jaRow[1] : p.names[0];
   if (!name && !n && !code) return [];
   const want = code ? code : n ? String(n.n) : '';
   const tries = [];
-  if (name) tries.push(['en', `name=${encodeURIComponent(name)}${want ? '&localId=' + encodeURIComponent(want) : ''}`]);
-  if (name && want) tries.push(['en', `name=${encodeURIComponent(name)}`]);
-  if (!name && want) tries.push(['en', `localId=${encodeURIComponent(want)}`]);
+  if (name) tries.push([g0, `name=${encodeURIComponent(name)}${want ? '&localId=' + encodeURIComponent(want) : ''}`]);
+  if (name && want) tries.push([g0, `name=${encodeURIComponent(name)}`]);
+  if (!name && want) tries.push([g0, `localId=${encodeURIComponent(want)}`]);
   let found = [];
-  for (const [g, q] of tries) { found = await apiCards(g, q); if (found.length) break; }
+  for (const [g, q] of tries) { found = (await apiCards(g, q)).map(b => ({...b, _g: g})); if (found.length) break; }
   const score = (b, g) => {
     const sid = setOf(b.id), s3 = SETS[sid] || [], id = String(b.localId).toUpperCase(); let s = 0;
     if (code && (id === code || id.replace(/^([A-Z]+)0*/, '$1') === code.replace(/^([A-Z]+)0*/, '$1'))) s += 8;
@@ -982,9 +1012,9 @@ async function findExact(p, text) {
     if (b.name && low.includes(b.name.toLowerCase())) s += 2;
     return {k: g + ':' + b.id, id: b.id, lang: g, name: b.name, num: b.localId, set: sid, setName: s3[1] || sid, date: s3[0] || '', tot: s3[2] || null, img: b.image ? b.image + '/low.webp' : '', s};
   };
-  let c = found.map(b => score(b, 'en'));
+  let c = found.map(b => score(b, b._g));
   // nothing with the right set size in English: it may be a Japanese card, so try Japanese too
-  if (name && n && !c.some(x => x.s >= 9)) {
+  if (g0 === 'en' && name && n && !c.some(x => x.s >= 9)) {
     const r = DEX.find(x => x[0] === name);
     if (r && r[1]) try { const ja = await apiCards('ja', `name=${encodeURIComponent(r[1])}`); c = c.concat(ja.map(b => score(b, 'ja'))); } catch (e) {}
   }
@@ -994,14 +1024,15 @@ async function findExact(p, text) {
 function inLists(c) { const out = []; for (const l of S.lists) for (const x of l.cards) if (x.k === c.k || x.base === c.k) out.push({l, x}); return out; }
 function openPreview(c, alts, sure) {
   const i = alts.indexOf(c), prev = alts[i - 1], next = alts[i + 1], own = inLists(c);
-  const big = c.img ? c.img.replace('/low.webp', '/high.webp') : '';
+  const big = c.photo || (c.img ? c.img.replace('/low.webp', '/high.webp') : '');
   openSheet(`<div class="stage">
       <button class="ib" id="cPrev" aria-label="Previous match" ${prev ? '' : 'disabled'}>${IC.left}</button>
       <div class="holo" id="holo"><div class="ph">${esc(c.name)}</div>${big ? `<img src="${esc(big)}" data-low="${esc(c.img)}" alt="" style="position:relative" onerror="if(this.dataset.low&&this.src!==this.dataset.low){this.src=this.dataset.low}else{this.remove()}">` : ''}</div>
       <button class="ib" id="cNext" aria-label="Next match" ${next ? '' : 'disabled'}>${IC.right}</button>
     </div>
     <h3>${esc(c.name)}</h3>
-    <div class="pills2"><span class="pill">${esc(LANGS[c.lang] || c.lang)}</span>${sure && i === 0 || alts.length === 1 ? '<span class="pill h">Exact match</span>' : `<span class="pill">Match ${i + 1} of ${alts.length}</span>`}</div>
+    <div class="pills2"><span class="pill">${esc(LANGS[c.lang] || c.lang)}</span>${c.ai ? '<span class="pill">Read from your photo</span>' : sure && i === 0 || alts.length === 1 ? '<span class="pill h">Exact match</span>' : `<span class="pill">Match ${i + 1} of ${alts.length}</span>`}${c.v ? `<span class="pill">${esc(c.v)}</span>` : ''}</div>
+    ${c.ai ? '<p class="msg" style="margin:8px 0 0">This card isn\'t in the free card database, so these details come from your photo. Add a market price yourself, or check sold listings below.</p>' : ''}
     <div class="meta">${esc(c.setName)} · #${esc(c.num)}${c.tot ? '/' + esc(c.tot) : ''}${c.date ? ' · ' + esc(c.date.slice(0, 4)) : ''}</div>
     <div id="cPrice"></div>
     ${own.length ? `<p class="count" style="margin:4px 2px 8px">Already in your lists</p>${own.map(({l, x}) => `<button class="mrow" data-sl="${esc(l.id)}" data-sk="${esc(x.k)}"><div class="tx"><b>${esc(l.name)}</b><small>${esc(x.v || 'Card')} · ${x.got ? '✓ got it' : 'still need'}</small></div>${IC.right}</button>`).join('')}` : ''}
@@ -1039,30 +1070,101 @@ async function resolveScan(img, p, text) {
   const m = $('#scanOut .msg') || null;
   $('#scanOut').insertAdjacentHTML('afterbegin', `<p class="msg" style="margin-top:0">${alts === null ? "Couldn't reach the card database (no signal?), so here's what's in your lists." : "Couldn't find an exact match. Check the name and number below."}</p>`);
 }
+/* camera with a card-shaped frame, so we know where the name and number sit */
+let vfStream = null;
+function stopCam() { if (vfStream) { vfStream.getTracks().forEach(x => x.stop()); vfStream = null; } }
+async function startScan() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return $('#camIn').click();
+  openSheet(`<h3 style="margin-bottom:10px">Scan a card</h3><div class="vf" id="vf"><video id="vfV" playsinline muted autoplay></video><div class="vfFrame" id="vfFrame"></div><div class="vfTip" id="vfTip">Fit the card inside the frame</div></div>
+    <p class="msg" style="text-align:center">Name in the top box, number in the bottom box. Tilt slightly to get rid of glare.</p>
+    <div class="qa" style="margin-top:4px"><button class="btn" id="vfShot" disabled>Take photo</button><button class="btn alt" id="vfLib">Choose a photo</button></div>`);
+  $('#vfLib').onclick = () => { stopCam(); $('#camIn').click(); };
+  try {
+    vfStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1440}}, audio: false});
+    if (!sheetOpen || !$('#vfV')) return stopCam();
+    const v = $('#vfV'); v.srcObject = vfStream; await v.play().catch(() => {});
+    $('#vfShot').disabled = false;
+    $('#vfShot').onclick = () => {
+      const box = $('#vf').getBoundingClientRect(), fr = $('#vfFrame').getBoundingClientRect(), vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+      const sc = Math.max(box.width / vw, box.height / vh), ox = (box.width - vw * sc) / 2, oy = (box.height - vh * sc) / 2;
+      const sx = (fr.left - box.left - ox) / sc, sy = (fr.top - box.top - oy) / sc, sw = fr.width / sc, sh = fr.height / sc;
+      const k = Math.min(1, 1600 / sh), cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+      cv.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+      stopCam(); runScan({im: cv, url: cv.toDataURL('image/jpeg', .85), card: true});
+    };
+  } catch (e) {
+    const tip = $('#vfTip'); if (tip) tip.textContent = 'Camera not available. Allow camera access, or choose a photo.';
+  }
+}
 async function scanFile(file) {
   if (!file) return;
-  let img;
-  try { img = await loadImg(file); } catch (e) { return toast("Couldn't open that photo"); }
-  openSheet(`<h3 style="margin-bottom:10px">Scan a card</h3><img class="scanimg" src="${img.u}" alt="Your photo"><div class="pbar"><i id="scanBar"></i></div><p class="msg" id="scanMsg" style="margin:4px 0">Getting the card reader ready…</p><div id="scanOut"></div>`);
+  let img; try { img = await loadImg(file); } catch (e) { return toast("Couldn't open that photo"); }
+  runScan({im: img.im, url: img.u, card: false});
+}
+function thumb(im, w) { const IW = im.naturalWidth || im.width, IH = im.naturalHeight || im.height, k = Math.min(1, w / IW), cv = document.createElement('canvas'); cv.width = Math.round(IW * k); cv.height = Math.round(IH * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); return cv; }
+const AI_PROMPT = `Identify this Pokémon trading card from the photo. Reply with only a JSON object, no other text:
+{"is_card": true or false, "name": "card name exactly as printed", "english_name": "the English name of this card (translate if Japanese or Chinese)", "pokemon": "the English Pokémon name only, or null for Trainer/Energy cards", "language": "en, ja, zh-cn, zh-tw, ko or other", "set_name": "English set name, or null if unsure", "number": "collector number exactly as printed before any slash, e.g. 104, 031, SWSH043, TG16", "set_total": "the number after the slash, or null", "year": "copyright year as a number, or null", "version": "one of: holo, reverse holo, non-holo, 1st edition holo, 1st edition non-holo, full art, special illustration, promo, other", "confidence": 0 to 1}`;
+async function aiIdentify(im) {
+  if (!S.ai || !S.ai.key) return null;
+  const data = thumb(im, 900).toDataURL('image/jpeg', .85).split(',')[1];
+  const r = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'content-type': 'application/json', 'x-api-key': S.ai.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+    body: JSON.stringify({model: S.ai.model || 'claude-sonnet-5-5', max_tokens: 500, messages: [{role: 'user', content: [{type: 'image', source: {type: 'base64', media_type: 'image/jpeg', data}}, {type: 'text', text: AI_PROMPT}]}]})});
+  if (!r.ok) { const e = new Error('http'); e.status = r.status; throw e; }
+  const d = await r.json(), txt = (d.content || []).map(x => x.text || '').join('');
+  return JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+}
+async function resolveAI(ai, src) {
+  if (!ai.is_card) { $('#scanOut').innerHTML = '<p class="msg">That doesn\'t look like a Pokémon card. Try again with the card filling the frame.</p>'; return; }
+  const out = $('#scanOut'); out.innerHTML = `<div class="read"><span class="pill h">${esc(ai.english_name || ai.name)}</span>${ai.number ? `<span class="pill">#${esc(ai.number)}${ai.set_total ? '/' + esc(ai.set_total) : ''}</span>` : ''}${ai.set_name ? `<span class="pill">${esc(ai.set_name)}</span>` : ''}</div><p class="msg">Finding the exact card…</p>`;
+  const num = String(ai.number || '').trim().toUpperCase(), isCode = /[A-Z]/.test(num);
+  const mon = (ai.pokemon && dexRow(ai.pokemon) ? dexRow(ai.pokemon)[0] : null) || parseScan(ai.english_name || '').names[0] || ai.english_name;
+  const p = {names: mon ? [mon] : [], nums: !isCode && numKey(num) < 9999 ? [{n: numKey(num), tot: +ai.set_total || 0}] : [], codes: isCode ? [num.replace(/\s/g, '')] : []};
+  let alts = [];
+  try { alts = await findExact(p, `${ai.name} ${ai.english_name}`, ai.language === 'ja' ? 'ja' : 'en'); } catch (e) { alts = null; }
+  if (!sheetOpen || !$('#scanOut')) return;
+  if (alts && alts.length && ai.language && ai.language !== 'en') alts.sort((a, b) => (b.lang === ai.language) - (a.lang === ai.language) || b.s - a.s);
+  // Claude's read is reliable, so a name + number match is enough even without a set size (old Japanese cards have none)
+  if (alts && alts.length && alts[0].s >= (ai.set_total ? 9 : 7)) return openPreview(alts[0], alts, alts.length === 1 || alts[0].s - (alts[1] ? alts[1].s : 0) >= 3);
+  // not in the database: make an entry from what Claude read, with your photo as the picture
+  const lang = LANGS[ai.language] ? ai.language : 'en', v = ai.version && ai.version !== 'other' ? ai.version.replace(/\b\w/g, x => x.toUpperCase()) : '';
+  const c = {k: 'ai:' + uid(), id: '', ai: 1, lang, name: ai.name || ai.english_name, num: ai.number || '', set: '', setName: ai.set_name || 'Unknown set', date: ai.year ? ai.year + '-01-01' : '', img: '', photo: thumb(src.im, 360).toDataURL('image/jpeg', .75), v, vs: v.replace(/ holo$/i, '').slice(0, 12), tot: +ai.set_total || null};
+  openPreview(c, alts && alts.length ? [c].concat(alts) : [c], false);
+}
+async function runScan(src) {
+  openSheet(`<h3 style="margin-bottom:10px">Scan a card</h3><img class="scanimg" src="${src.url}" alt="Your photo"><div class="pbar"><i id="scanBar"></i></div><p class="msg" id="scanMsg" style="margin:4px 0">Reading the card…</p><div id="scanOut"></div>`);
   const bar = p => { const b = $('#scanBar'); if (b) b.style.width = Math.round(p * 100) + '%'; };
   const msg = t => { const m = $('#scanMsg'); if (m) m.textContent = t; };
+  const done = () => { const pb = $('.pbar'); if (pb) pb.remove(); const m = $('#scanMsg'); if (m) m.remove(); };
+  if (S.ai && S.ai.key && navigator.onLine !== false) {
+    msg('Recognizing the card with Claude…'); bar(.3);
+    try { const ai = await aiIdentify(src.im); if (!sheetOpen) return; bar(1); done(); return resolveAI(ai, src); }
+    catch (e) { if (!sheetOpen) return; msg(e.status === 401 ? 'Your API key was refused. Check it under Lists → Card scanning. Reading on the phone instead…' : e.status === 402 || e.status === 400 ? "Claude couldn't take the request (check your account credit). Reading on the phone instead…" : 'Couldn\'t reach Claude. Reading on the phone instead…'); }
+  }
   ocrLog = m => { if (m.status && /load|initializ/i.test(m.status)) { msg(ocrW ? 'Reading the card…' : 'Downloading the card reader (first time only)…'); bar(.05 + (m.progress || 0) * .3); } };
   try {
     const w = await getOCR(); if (!sheetOpen) return;
     msg('Reading the card…'); bar(.4);
-    const full = await w.recognize(prep(img.im, [0, 0, 1, 1], 1500)); bar(.7); if (!sheetOpen) return;
-    const bottom = await w.recognize(prep(img.im, [0, .78, 1, .22], 1700)); bar(1);
-    if (!sheetOpen) return;
-    const p = parseScan(full.data.text + '\n' + bottom.data.text);
-    $('.pbar').remove(); $('#scanMsg').remove();
-    resolveScan(img, p, full.data.text + '\n' + bottom.data.text);
+    const read = async (cv, psm, white) => { await w.setParameters({tessedit_pageseg_mode: psm, tessedit_char_whitelist: white || ''}); return (await w.recognize(cv)).data.text; };
+    let text = '';
+    if (src.card) {
+      // the frame tells us where things are: name strip at the top, number strip at the bottom
+      text += await read(prep(src.im, [.02, .015, .76, .11], 1400, true), '7') + '\n'; bar(.55); if (!sheetOpen) return;
+      text += await read(prep(src.im, [0, .86, 1, .13], 1800, true), '6', '0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZ- ') + '\n'; bar(.7); if (!sheetOpen) return;
+      if (!parseScan(text).names.length) { text += await read(prep(src.im, [0, 0, 1, .2], 1400, false), '11') + '\n'; }
+      if (!parseScan(text).nums.length && !parseScan(text).codes.length) text += await read(prep(src.im, [0, .8, 1, .2], 1800, false), '11') + '\n';
+    } else {
+      text += await read(prep(src.im, [0, 0, 1, 1], 1500), '3') + '\n'; bar(.7); if (!sheetOpen) return;
+      text += await read(prep(src.im, [0, .78, 1, .22], 1700, true), '11') + '\n';
+    }
+    await w.setParameters({tessedit_pageseg_mode: '3', tessedit_char_whitelist: ''});
+    bar(1); if (!sheetOpen) return;
+    done(); resolveScan({u: src.url, im: src.im}, parseScan(text), text);
   } catch (e) {
     msg(navigator.onLine === false && !ocrW ? 'The card reader needs signal the first time. Try again once you have signal, then it works offline.' : "Couldn't read the photo. Try again, or type the name and number below.");
     const pb = $('.pbar'); if (pb) pb.remove();
-    paintScan(img, {nums: [], codes: [], names: []});
+    paintScan({u: src.url, im: src.im}, {nums: [], codes: [], names: []});
   }
 }
-
 /* ---------- search ---------- */
 let results = [];
 function localName(q, lang) {
@@ -1245,7 +1347,11 @@ function show(v) {
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
 $('#switch').onclick = listPicker; $('#target').onclick = listPicker;
 $('#camIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; scanFile(f); };
-$('#camBtn').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#camIn').click(); } };
+$('#camBtn').onclick = startScan;
+const aiState = () => { $('#aiState').textContent = S.ai && S.ai.key ? `Claude recognition is on (key ending ${S.ai.key.slice(-4)}).` : 'Claude recognition is off. Scans use the free on-phone reader.'; if (S.ai && S.ai.model) $('#aiModel').value = S.ai.model; };
+$('#aiSave').onclick = () => { const k = $('#aiKey').value.trim(); if (!/^sk-ant-/.test(k)) return toast('That doesn\'t look like an Anthropic key (it starts with sk-ant-)'); S.ai = {key: k, model: $('#aiModel').value}; $('#aiKey').value = ''; save(); aiState(); toast('Saved. Scans now use Claude.'); };
+$('#aiDel').onclick = () => { if (S.ai) delete S.ai.key; save(); aiState(); toast('Key removed'); };
+$('#aiModel').onchange = e => { S.ai = {...(S.ai || {}), model: e.target.value}; save(); };
 $('#goSearch').onclick = () => { show('search'); setTimeout(() => $('#sQ').focus(), 50); };
 $('#seg').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { bFilter = b.dataset.f; bPage = 0; keep.clear(); renderBinder(); } };
 $('#chips').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { bChip = bChip === b.dataset.c ? '' : b.dataset.c; bPage = 0; keep.clear(); renderBinder(); } };
@@ -1317,9 +1423,9 @@ $('#starters').innerHTML = Object.keys(STARTERS).map(n => `<button class="btn al
 $('#starters').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; const nm = b.dataset.st, n = addSeed(cur(), null, STARTERS[nm]); save(); renderAll(); toast(n ? `Added ${n} ${nm} cards to ${cur().name}` : `All ${nm} cards are already in this list`); };
 $('#prules').oninput = e => { const v = parseFloat(e.target.value); if (!(v >= 0)) return; if (e.target.id === 'pcap') S.cap = v; else if (e.target.dataset.c) S.pct[e.target.dataset.c] = v; save(); };
 $('#bkFile').onclick = downloadBackup;
-function restoreText(txt) { try { const d = cleanBackup(JSON.parse(txt)); ask(`Replace everything on this phone with this backup (${d.lists.length} list${d.lists.length === 1 ? '' : 's'}, ${d.lists.reduce((s, l) => s + l.cards.length, 0)} cards)?`, null, 'Restore', () => { S = d; save(); renderAll(); paintLangs(); renderRules(); renderRecent(); toast('Restored'); }, true); } catch (e) { toast("That doesn't look like a backup"); } }
+function restoreText(txt) { try { const d = cleanBackup(JSON.parse(txt)); if (S.ai && S.ai.key) d.ai = {...(d.ai || {}), key: S.ai.key}; ask(`Replace everything on this phone with this backup (${d.lists.length} list${d.lists.length === 1 ? '' : 's'}, ${d.lists.reduce((s, l) => s + l.cards.length, 0)} cards)?`, null, 'Restore', () => { S = d; save(); renderAll(); paintLangs(); renderRules(); renderRecent(); toast('Restored'); }, true); } catch (e) { toast("That doesn't look like a backup"); } }
 $('#bkIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => restoreText(r.result); r.readAsText(f); e.target.value = ''; };
-$('#bkCopy').onclick = async () => { const t = JSON.stringify(S); S.backupAt = Date.now(); save(); try { await navigator.clipboard.writeText(t); toast('Backup copied. Paste it into Notes.'); } catch (e) { $('#bkTxt').value = t; $('#bkTxt').select(); toast('Select all and copy the text below'); } };
+$('#bkCopy').onclick = async () => { const t = backupText(); S.backupAt = Date.now(); save(); try { await navigator.clipboard.writeText(t); toast('Backup copied. Paste it into Notes.'); } catch (e) { $('#bkTxt').value = t; $('#bkTxt').select(); toast('Select all and copy the text below'); } };
 $('#bkLoad').onclick = () => restoreText($('#bkTxt').value);
 
 /* Android: offer "Install app" when Chrome says the site can be installed */
@@ -1331,7 +1437,7 @@ addEventListener('appinstalled', () => { installEvt = null; paintInstall(); toas
 document.addEventListener('click', async e => { if (!e.target.closest('#hInst') || !installEvt) return; const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (er) {} paintInstall(); });
 const net = () => { $('#offline').style.display = navigator.onLine === false ? 'block' : 'none'; };
 addEventListener('online', net); addEventListener('offline', net); net();
-load(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
+load(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
 }
 </script>
 </body>
