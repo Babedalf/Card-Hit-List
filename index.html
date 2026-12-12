@@ -46,6 +46,7 @@ svg.i{width:20px;height:20px;flex:none}
 :root[data-theme=light] .pk.empty{background:repeating-linear-gradient(135deg,#1e16360a 0 8px,#0000 8px 16px),#ece8f5;box-shadow:inset 0 2px 6px #1e16361f}
 :root[data-theme=light] .pk.got img{filter:grayscale(.6) brightness(.75) opacity(.75)}
 :root[data-theme=light] .toast{background:#14101f;color:#fff;border-color:#14101f}
+:root[data-theme=light] .toast button{color:#7fe8ff;background:#ffffff1f}
 :root[data-theme=light] .holo{box-shadow:0 16px 40px #1e163640}
 :root[data-theme=light] .btn.red{color:#b0204a;background:#ff5c8614}
 :root[data-theme=light] .stamp{background:#06140ce6}
@@ -395,6 +396,15 @@ textarea.in{min-height:110px;font-size:13px}
 .sh .tog{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgb(var(--w) / 0.027);width:100%;text-align:left}
 .sh .tog i{width:44px;height:26px;border-radius:13px;background:rgb(var(--w) / 0.110);position:relative;flex:none;transition:background .15s}.sh .tog i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 .sh .tog.on i{background:var(--got)}.sh .tog.on i::after{left:21px}.sh .tog span{flex:1}.sh .tog b{display:block;font:600 15px var(--disp)}.sh .tog small{color:var(--dim);font-size:12.5px}
+.showmode #v-binder .hero,.showmode #v-binder .bar,.showmode #bCount{display:none}
+.smhead{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 2px 4px}.smhead b{display:block;font:700 22px var(--disp)}.smhead span{color:var(--dim);font-size:15px}.smhead .btn{padding:0 18px}
+.smrow{display:flex;align-items:center;gap:12px;padding:10px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(135deg,rgb(var(--w) / .06),rgb(var(--w) / .02))}
+.smrow.got{border-color:#3ef08a66;background:#3ef08a14}
+.smrow .th{width:68px;height:95px;border-radius:7px;overflow:hidden;flex:none;background:var(--pocket);position:relative}.smrow .th img{width:100%;height:100%;object-fit:cover}
+.smrow .tx{flex:1;min-width:0}.smrow b{display:block;font:700 19px/1.2 var(--disp)}.smrow small{display:block;color:var(--dim);font-size:14px;margin-top:2px}.smrow .pills{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+.smpr{font:700 22px var(--disp);color:var(--gold);margin-top:6px}.smpr small{display:inline;font:600 12px var(--body);color:var(--dim)}
+.smpaid{display:flex;align-items:center;gap:6px;margin-top:6px;font:600 15px var(--disp)}.smpaid .in{min-height:44px;padding:6px 10px;width:110px}
+.ck.big{width:60px;height:60px}.ck.big svg{width:28px;height:28px}
 .mainact{display:grid;grid-template-columns:1fr 48px;gap:8px;margin:14px 0 4px}
 .mainact .btn{min-height:52px;font-size:16px}
 .pbox{background:rgb(var(--w) / 0.024);border:1px solid rgb(var(--w) / 0.071);border-radius:16px;padding:12px 14px;margin:12px 0}
@@ -674,7 +684,7 @@ function renderTop() {
   $('#bRing').setAttribute('stroke-dasharray', `${(n ? got / n : 0) * 232.5} 233`); $('#bRing').style.opacity = got ? 1 : 0;
   const need = l.cards.filter(c => !c.got), budget = need.reduce((s, c) => { const m = market(c); return m && m.cur === '$' ? s + maxFor(m, 'NM') : s; }, 0);
   const spent = l.cards.reduce((s, c) => s + (c.got && c.paid > 0 ? c.paid : 0), 0);
-  $('#bStats').innerHTML = n ? `<span class="stat"><b>${got}</b> of ${n} got</span>${spent ? `<span class="stat">Spent <b>$${spent.toLocaleString(undefined, {minimumFractionDigits: spent % 1 ? 2 : 0, maximumFractionDigits: 2})}</b></span>` : ''}${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}${offlineOK && l.cards.some(c => c.img) ? `<button class="stat btn-s" id="offBtn">${l.offlineAt ? `Saved offline ${esc(l.offlineAt)} · <b>Update</b>` : '<b>Save for no signal</b>'}</button>` : ''}<button class="stat btn-s" id="shareBtn"><b>Share</b></button>${l.cards.some(c => c.id) ? `<button class="stat btn-s" id="priceBtn">${pricing ? 'Updating…' : l.pricedAt ? `Prices from ${esc(l.pricedAt)} · <b>Refresh</b>` : '<b>Get prices</b>'}</button>` : ''}` : '<span class="stat">Empty so far</span>';
+  $('#bStats').innerHTML = n ? `<span class="stat"><b>${got}</b> of ${n} got</span>${spent ? `<span class="stat">Spent <b>$${spent.toLocaleString(undefined, {minimumFractionDigits: spent % 1 ? 2 : 0, maximumFractionDigits: 2})}</b></span>` : ''}${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}${offlineOK && l.cards.some(c => c.img) ? `<button class="stat btn-s" id="offBtn">${l.offlineAt ? `Saved offline ${esc(l.offlineAt)} · <b>Update</b>` : '<b>Save for no signal</b>'}</button>` : ''}<button class="stat btn-s" id="showBtn"><b>Show mode</b></button><button class="stat btn-s" id="shareBtn"><b>Share</b></button>${l.cards.some(c => c.id) ? `<button class="stat btn-s" id="priceBtn">${pricing ? 'Updating…' : l.pricedAt ? `Prices from ${esc(l.pricedAt)} · <b>Refresh</b>` : '<b>Get prices</b>'}</button>` : ''}` : '<span class="stat">Empty so far</span>';
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.f === bFilter));
   $('#viewBtn').innerHTML = isList() ? IC.grid : IC.rows;
   $('#viewBtn').setAttribute('aria-label', isList() ? 'Show as binder pages' : 'Show as a list');
@@ -684,6 +694,8 @@ function renderTop() {
   $('#chips').innerHTML = chips.map(([k, t]) => `<button class="chip ${bChip === k ? 'on' : ''}" data-c="${esc(k)}">${esc(t)}</button>`).join('');
 }
 function renderBody(l, n) {
+  const sm = S.showList === l.id; document.body.classList.toggle('showmode', sm);
+  if (sm) return renderShow(l);
   shown = filtered(l);
   const box = $('#bBody');
   $('#bCount').textContent = n && shown.length ? (shown.length === n ? `${n} cards · ${manual(l) ? 'your order' : 'oldest first'}` : `Showing ${shown.length} of ${n}`) : '';
@@ -715,6 +727,36 @@ function renderBody(l, n) {
   requestAnimationFrame(() => { pg.scrollLeft = bPage * pageStep(pg); sync(); });
   autoReprice(l);
   pg.addEventListener('scroll', () => { const k = Math.round(pg.scrollLeft / pageStep(pg)); if (k !== bPage) { bPage = k; sync(); } near(); }, {passive: true});
+}
+/* ---------- show mode: big, still-needed only, chase first, screen kept awake ---------- */
+let wake = null, smFind = '', smKeep = new Set();
+async function keepAwake(on) {
+  try { if (on && 'wakeLock' in navigator && !wake && document.visibilityState === 'visible') { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } if (!on && wake) { await wake.release(); wake = null; } } catch (e) { wake = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S && S.showList) keepAwake(true); });
+function showMode(on) {
+  S.showList = on ? cur().id : null; smFind = ''; smKeep.clear(); save(); keepAwake(on); show('binder');
+  if (on) toast('Show mode: only what you still need, screen stays on');
+}
+const today = () => new Date().toDateString();
+function renderShow(l) {
+  const box = $('#bBody'), base = manual(l) ? l.cards.slice() : sortCards(l.cards);
+  const w = smFind.toLowerCase().split(/\s+/).filter(Boolean), hit = c => !w.length || w.every(x => `${c.name} ${c.setName} ${c.num} ${c.v || ''} ${SHORT[c.lang] || ''}`.toLowerCase().includes(x));
+  const list = base.filter(c => (!c.got || smKeep.has(c.k)) && hit(c)).sort((a, b) => (b.pri && !b.got ? 1 : 0) - (a.pri && !a.got ? 1 : 0));
+  const todays = l.cards.filter(c => c.got && c.gotTs && new Date(c.gotTs).toDateString() === today()), spent = todays.reduce((s, c) => s + (c.paid > 0 ? c.paid : 0), 0), need = l.cards.filter(c => !c.got).length;
+  box.innerHTML = `<div class="smhead"><div><b>Show mode</b><span>${need} still needed · got ${todays.length} today${spent ? ` · spent $${spent.toLocaleString(undefined, {minimumFractionDigits: spent % 1 ? 2 : 0, maximumFractionDigits: 2})}` : ''}</span></div><button class="btn alt" id="smExit">Exit</button></div>
+    <div class="sicon" style="margin:10px 0"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="smFind" value="${esc(smFind)}" placeholder="Find: name, set, number" autocomplete="off" enterkeyhint="search"></div>
+    <div id="smRows">${list.length ? list.map(smRow).join('') : `<div class="empty-state"><b>${need ? 'No matches' : 'All done!'}</b>${need ? 'Try another search.' : 'Every card in this list is checked off.'}</div>`}</div>`;
+  $('#smExit').onclick = () => showMode(false);
+  $('#smFind').oninput = e => { smFind = e.target.value; const pos = e.target.selectionStart; renderShow(l); const f = $('#smFind'); f.focus(); f.setSelectionRange(pos, pos); };
+}
+function smRow(c) {
+  const img = c.photo || c.img, m = market(c), ok = m && !m.plain, pr = ok ? (m.est ? '~' : '') + money(m.cur, maxFor(m, 'NM')) : '';
+  return `<div class="smrow ${c.got ? 'got' : ''}" data-k="${esc(c.k)}">
+    <div class="th">${img ? `<img loading="lazy" src="${esc(img)}" alt="" onerror="this.remove()">` : ''}</div>
+    <div class="tx"><b>${c.pri && !c.got ? '★ ' : ''}${esc(c.name)}</b><small>${esc(c.setName)} · #${esc(c.num)}</small><div class="pills"><span class="pill">${esc(SHORT[c.lang] || c.lang)}</span>${c.v ? `<span class="pill h">${esc(c.vs || c.v)}</span>` : ''}</div>
+      ${c.got ? `<label class="smpaid">Paid $<input class="in" data-paid="${esc(c.k)}" type="number" step="0.01" inputmode="decimal" value="${c.paid != null ? esc(c.paid) : ''}" placeholder="0"></label>` : pr ? `<div class="smpr">≤${esc(pr)} <small>NM</small></div>` : ''}</div>
+    <button class="ck big ${c.got ? 'on' : ''}" data-smck="${esc(c.k)}" aria-label="${c.got ? 'Got it. Tap to undo' : 'Got it'}">${IC.check}</button></div>`;
 }
 /* lists priced before each version had its own price get repriced once, quietly, when opened with signal */
 const repriced = new Set();
@@ -1565,7 +1607,7 @@ function targetPicker() {
   $('#sh').onclick = e => { const b = e.target.closest('[data-tg]'); if (b) { S.addTo = b.dataset.tg; save(); closeSheet(); renderHeader(); if (results.length) renderResults(); } if (e.target.closest('#tgNew')) newList(); };
 }
 function restoreFilter() { const l = cur(), f = l.f || {}; bFilter = f.f || (l.kind === 'binder' ? 'all' : 'need'); bChip = f.c || ''; }
-function pick(id) { S.cur = id; const l = cur(); if (l.kind !== 'binder') S.addTo = l.id; bPage = 0; restoreFilter(); bFind = ''; keep.clear(); $('#findQ').value = ''; save(); renderAll(); }
+function pick(id) { if (S.showList && S.showList !== id) { S.showList = null; keepAwake(false); } S.cur = id; const l = cur(); if (l.kind !== 'binder') S.addTo = l.id; bPage = 0; restoreFilter(); bFind = ''; keep.clear(); $('#findQ').value = ''; save(); renderAll(); }
 function fan(l) { const im = l.cards.map(c => c.photo || c.img).filter(Boolean).slice(0, 3); return `<div class="fan" aria-hidden="true">${[0, 1, 2].map(i => `<i${im[i] ? ` style="background-image:url('${esc(im[i])}')"` : ''}></i>`).join('')}</div>`; }
 /* hold-and-drag reordering: long press picks an item up, drag to move, release to drop */
 function reorderSubset(arr, keys, keyOf) {
@@ -1714,7 +1756,7 @@ $('#chips').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { bC
 $('#viewBtn').onclick = () => { const l = cur(); l.view = isList() ? 'binder' : 'list'; keep.clear(); save(); renderBinder(); };
 $('#findBtn').onclick = () => { const f = $('#findBox'), on = !f.classList.contains('on'); f.classList.toggle('on', on); $('#findBtn').classList.toggle('on', on); if (on) $('#findQ').focus(); else { $('#findQ').value = ''; bFind = ''; renderBinder(); } };
 $('#findQ').oninput = e => { bFind = e.target.value.trim(); bPage = 0; renderBinder(); };
-$('#bStats').onclick = e => { if (e.target.closest('#shareBtn')) shareSheet(cur()); if (e.target.closest('#priceBtn')) updatePrices(); if (e.target.closest('#offBtn')) saveOffline(); };
+$('#bStats').onclick = e => { if (e.target.closest('#showBtn')) return showMode(true); if (e.target.closest('#shareBtn')) shareSheet(cur()); if (e.target.closest('#priceBtn')) updatePrices(); if (e.target.closest('#offBtn')) saveOffline(); };
 let press = null;
 const bb = $('#bBody');
 bb.addEventListener('pointerdown', e => { const p = e.target.closest('.pk[data-k]'); if (!p || e.target.closest('[data-ck]')) return; press = {k: p.dataset.k, x: e.clientX, y: e.clientY, fired: false}; press.t = setTimeout(() => { if (press) { press.fired = true; quickToggle(press.k); } }, 480); });
@@ -1723,6 +1765,9 @@ bb.addEventListener('pointermove', e => { if (press && (Math.abs(e.clientX - pre
 bb.addEventListener('contextmenu', e => { if (e.target.closest('.pk')) e.preventDefault(); });
 bb.onclick = e => {
   if (Date.now() - dragJust < 450) return;
+  const sck = e.target.closest('[data-smck]');
+  if (sck) { const l = cur(), c = l.cards.find(x => x.k === sck.dataset.smck); if (!c) return; const was = c.got, r = toggleGot(c); smKeep.add(c.k); renderTop(); renderShow(l); if (!was) setTimeout(() => { const i = $(`[data-paid="${CSS.escape(c.k)}"]`); if (i) i.focus({preventScroll: true}); }, 50); toast(r.msg, () => { r.undo(); renderShow(cur()); }); return; }
+  if (e.target.closest('.smpaid')) return;
   if (e.target.closest('#pPrev')) return go(-1);
   if (e.target.closest('#pNext')) return go(1);
   const gs = e.target.closest('[data-go]'); if (gs) { if (gs.dataset.go === 'search') { S.addTo = cur().id; save(); } return show(gs.dataset.go); }
@@ -1730,6 +1775,7 @@ bb.onclick = e => {
   const p = e.target.closest('[data-k]');
   if (p) { if (press && press.fired && press.k === p.dataset.k) { press = null; return; } press = null; openCard(p.dataset.k); }
 };
+bb.addEventListener('input', e => { const i = e.target.closest('[data-paid]'); if (!i) return; const c = cur().cards.find(x => x.k === i.dataset.paid); if (!c) return; const v = parseFloat(i.value); c.paid = v >= 0 ? Math.round(v * 100) / 100 : null; saveSoon(); clearTimeout(bb.smT); bb.smT = setTimeout(() => { const t = $('.smhead span'); if (t && S.showList) { const l = cur(), td = l.cards.filter(x => x.got && x.gotTs && new Date(x.gotTs).toDateString() === today()), sp = td.reduce((s, x) => s + (x.paid > 0 ? x.paid : 0), 0); t.textContent = `${l.cards.filter(x => !x.got).length} still needed · got ${td.length} today${sp ? ` · spent $${sp.toLocaleString(undefined, {minimumFractionDigits: sp % 1 ? 2 : 0, maximumFractionDigits: 2})}` : ''}`; } }, 300); });
 bb.onchange = e => { if (e.target.id === 'pgSel') { const to = +e.target.value, far = Math.abs(to - bPage) > 2; bPage = to; const pg = $('#pg'); pg.scrollTo({left: bPage * pageStep(pg), behavior: far ? 'auto' : 'smooth'}); } };
 bb.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.rowc')) openCard(e.target.dataset.k); };
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
@@ -1842,7 +1888,7 @@ const net = () => { $('#offline').style.display = navigator.onLine === false ? '
 addEventListener('online', net); addEventListener('offline', net); net();
 (async () => {
   let alt = null; try { if (window.indexedDB) alt = await Promise.race([idbGet('state'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
-  load(alt); applyTheme(); restoreFilter(); setTimeout(openShared, 0); addEventListener('hashchange', openShared); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
+  load(alt); if (S.showList) keepAwake(true); applyTheme(); restoreFilter(); setTimeout(openShared, 0); addEventListener('hashchange', openShared); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
   if (alt !== S) flushIdb();
 fixOldCards();
 { const n = dropPocket(); if (n) { renderAll(); toast(`Removed ${n} TCG Pocket card${n === 1 ? '' : 's'} (digital only)`); } }
