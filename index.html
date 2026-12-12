@@ -14,7 +14,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- fonts load in the background so a weak signal never holds up the app -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <style>
 /* VOICE: a collector's tool for a loud convention floor: fast, legible, one thumb, a little flashy.
    IDEA: a midnight vinyl binder with holo-foil pockets.
@@ -398,7 +400,7 @@ const DEX = [["Bulbasaur","フシギダネ","妙蛙种子","妙蛙種子",1],["I
 /* a few Pokémon have hand-checked card lists with cameos; they load only when the binder builder needs them */
 const BAKED = ['Gengar', 'Cubone', 'Sableye', 'Mimikyu'];
 let bakedData = null;
-async function getBaked() { if (!bakedData) { try { const r = await fetch('starters.json'); if (!r.ok) throw 0; bakedData = await r.json(); } catch (e) { return {}; } } return bakedData; }
+async function getBaked() { if (!bakedData) { try { const r = await tfetch('starters.json', {}, 15000); if (!r.ok) throw 0; bakedData = await r.json(); } catch (e) { return {}; } } return bakedData; }
 const POCKET = new Set(["A1", "A1a", "A2", "A2a", "A2b", "A3", "A3a", "A3b", "A4", "A4a", "B1", "B1a", "B2", "B2a", "P-A"]);
 /* a few set ids mean different sets in English and Japanese (the Neo sets); Japanese ones are stored as ja:id */
 const setRow = (lang, sid) => (lang !== 'en' && SETS[lang + ':' + sid]) || SETS[sid] || [];
@@ -408,6 +410,8 @@ const SHORT = {en:'EN', ja:'JP', 'zh-cn':'简中', 'zh-tw':'繁中'};
 const KEY = 'hitlistBinder.v1';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* network calls give up after a while so a weak signal shows an answer instead of spinning forever */
+const tfetch = (u, o = {}, ms = 9000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, {...o, signal: c.signal}).finally(() => clearTimeout(t)); };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const IC = {
   grid: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>',
@@ -442,7 +446,8 @@ function dropPocket() {
 }
 
 function save() { try { S.changedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save. Storage may be full.'); } }
-try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+// ask the browser to keep the lists; skipped on Firefox, where this shows a permission prompt
+try { if (navigator.storage && navigator.storage.persist && !/firefox|fxios/i.test(navigator.userAgent)) navigator.storage.persist(); } catch (e) {}
 function cleanBackup(d) {
   if (!d || !Array.isArray(d.lists) || !d.lists.length) throw new Error('bad');
   d.lists = d.lists.filter(l => l && typeof l === 'object').map(l => ({...l, id: String(l.id || uid()), name: String(l.name || 'Untitled list'), kind: l.kind === 'binder' ? 'binder' : 'list', cards: (Array.isArray(l.cards) ? l.cards : []).filter(c => c && c.k && c.name)}));
@@ -505,13 +510,13 @@ const FX_FALLBACK = 1.12;
 const fxRate = () => (S && S.fx && S.fx.rate > 0.5 && S.fx.rate < 2 ? S.fx.rate : FX_FALLBACK);
 async function refreshFx() {
   if (S.fx && Date.now() - (S.fx.ts || 0) < 864e5) return;
-  try { const r = await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD'); if (!r.ok) return; const d = await r.json(); const x = d && d.rates && d.rates.USD; if (x > 0.5 && x < 2) { S.fx = {rate: x, date: d.date || '', ts: Date.now()}; save(); renderAll(); } } catch (e) {}
+  try { const r = await tfetch('https://api.frankfurter.app/latest?from=EUR&to=USD'); if (!r.ok) return; const d = await r.json(); const x = d && d.rates && d.rates.USD; if (x > 0.5 && x < 2) { S.fx = {rate: x, date: d.date || '', ts: Date.now()}; save(); renderAll(); } } catch (e) {}
 }
 const money = (cur, v) => cur + (v < 20 ? v.toFixed(2) : Math.round(v).toLocaleString());
 const maxFor = (m, cond) => m.v * (S.cap / 100) * ((S.pct[cond] ?? 100) / 100);
 const nmMax = c => { const m = market(c); return m && !m.plain ? (m.est ? '~' : '') + money(m.cur, maxFor(m, 'NM')) : ''; };
 const PV = 2; // price format version: 2 = priced per version
-async function cardData(lang, id) { const r = await fetch(API + lang + '/cards/' + encodeURIComponent(id)); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function cardData(lang, id) { const r = await tfetch(API + lang + '/cards/' + encodeURIComponent(id)); if (!r.ok) throw new Error(r.status); return r.json(); }
 async function fetchPrice(c, memo) {
   if (!c.id) return false;
   const mk = c.lang + ':' + c.id, d = memo ? await (memo.get(mk) || memo.set(mk, cardData(c.lang, c.id)).get(mk)) : await cardData(c.lang, c.id);
@@ -542,7 +547,7 @@ async function saveOffline() {
   saving = true; let done = 0, bad = 0; const b = () => $('#offBtn');
   try {
     const cache = await caches.open('hl-img-v1'), q = urls.slice();
-    const w = async () => { while (q.length) { const u = q.shift(); try { if (!(await cache.match(u))) { const r = await fetch(u, {mode: 'no-cors'}); await cache.put(u, r); } } catch (e) { bad++; } done++; if (b()) b().innerHTML = `Saving pictures <b>${done}/${urls.length}</b>`; } };
+    const w = async () => { while (q.length) { const u = q.shift(); try { if (!(await caches.match(u))) { let r; try { r = await tfetch(u, {mode: 'cors', credentials: 'omit'}, 15000); if (!r.ok) throw 0; await cache.put(u, r); } catch (er) { r = await tfetch(u, {mode: 'no-cors'}, 15000); await (await caches.open('hl-img-opaque-v1')).put(u, r); } } } catch (e) { bad++; } done++; if (b()) b().innerHTML = `Saving pictures <b>${done}/${urls.length}</b>`; } };
     await Promise.all([w(), w(), w(), w()]);
     try { await caches.open('hl-page-v1').then(c => c.add('./')); } catch (e) {}
     l.offlineAt = new Date().toLocaleDateString(); save();
@@ -939,7 +944,7 @@ async function buildBinder(st) {
   } else if (st.vers === 'all') {
     const q = cards.slice(), out = []; let done = 0;
     msg(`Found ${cards.length} cards. Looking up versions and prices…`);
-    const w = async () => { while (q.length && !run.stop) { const c = q.shift(); try { const r = await fetch(API + c.lang + '/cards/' + encodeURIComponent(c.id)); if (!r.ok) throw 0; const d = await r.json(); out.push(...expandVersions(c, d)); } catch (e) { out.push(c); } done++; bar(done / cards.length); msg(`Looking up versions and prices… ${done} of ${cards.length}`); } };
+    const w = async () => { while (q.length && !run.stop) { const c = q.shift(); try { const r = await tfetch(API + c.lang + '/cards/' + encodeURIComponent(c.id)); if (!r.ok) throw 0; const d = await r.json(); out.push(...expandVersions(c, d)); } catch (e) { out.push(c); } done++; bar(done / cards.length); msg(`Looking up versions and prices… ${done} of ${cards.length}`); } };
     await Promise.all([w(), w(), w(), w(), w(), w()]);
     if (run.stop) return;
     cards = out;
@@ -1045,7 +1050,7 @@ function paintScan(img, p) {
 }
 /* find the exact printing in the full card database, not just in your lists */
 async function apiCards(lang, q) {
-  const r = await fetch(API + lang + '/cards?' + q); if (!r.ok) throw new Error(r.status);
+  const r = await tfetch(API + lang + '/cards?' + q, {}, 12000); if (!r.ok) throw new Error(r.status);
   const d = await r.json(); return Array.isArray(d) ? d.filter(b => !pocketCard(b)) : []; // TCG Pocket is digital only
 }
 async function findExact(p, text, lang) {
@@ -1244,7 +1249,7 @@ async function search(q, fromScan) {
   const all = await Promise.all(langs.map(async g => {
     const term = localName(q, g);
     try {
-      const r = await fetch(API + g + '/cards?name=' + encodeURIComponent(term));
+      const r = await tfetch(API + g + '/cards?name=' + encodeURIComponent(term), {}, 12000);
       if (!r.ok) { notes.push(r.status >= 500 ? `${SHORT[g]} database is down right now` : `${SHORT[g]} isn't available in the database`); return []; }
       const data = (await r.json() || []).filter?.(b => !pocketCard(b)) || []; // TCG Pocket is digital only
       if (!Array.isArray(data) || !data.length) { notes.push(`no ${SHORT[g]} results`); return []; }

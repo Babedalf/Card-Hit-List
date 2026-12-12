@@ -1,7 +1,8 @@
 {
+ "id": "./",
  "name": "Hit List Binder",
  "short_name": "Hit List",
- "description": "Pokémon card hit lists and binders with prices.",
+ "description": "Pok\u00e9mon card hit lists and binders with prices.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
