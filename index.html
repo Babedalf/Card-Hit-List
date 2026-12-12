@@ -126,7 +126,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
   <div id="hHot"></div>
   <div id="hRecent"></div>
   <div class="sect"><h3>Binders</h3><button data-go="lists">Manage</button></div>
-  <p class="hint" style="text-align:left;margin:-4px 2px 10px">Hold and drag a binder or hit list to reorder</p>
+  <p class="hint" id="hDragHint" style="text-align:left;margin:-4px 2px 10px">Hold and drag a binder or hit list to reorder</p>
   <div class="tiles" id="hTiles"></div>
   <div class="qa"><button class="btn" data-go="search">Add cards</button><button class="btn alt" id="hNew">New list</button></div>
 </section>
@@ -319,7 +319,7 @@ textarea.in{min-height:110px;font-size:13px}
 .stage{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 14px}
 .stage .ib{width:40px;height:40px;border-radius:50%;background:#ffffff10}
 .stage .ib:disabled{opacity:.25}
-.holo{position:relative;width:min(58vw,240px);border-radius:14px;overflow:hidden;aspect-ratio:63/88;background:var(--pocket);transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .1s;box-shadow:0 20px 50px #000c,0 0 40px #9d6bff44}
+.holo{position:relative;width:min(58vw,240px);border-radius:14px;overflow:hidden;aspect-ratio:63/88;background:var(--pocket);box-shadow:0 20px 50px #000c,0 0 40px #9d6bff44}
 .holo img{width:100%;height:100%;object-fit:cover;display:block}
 .holo .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;color:var(--dim);font:600 15px var(--disp)}
 .holo::after{content:"";position:absolute;inset:0;background:var(--holo);background-size:250% 250%;background-position:var(--hx,50%) var(--hy,50%);mix-blend-mode:color-dodge;opacity:.26;pointer-events:none}
@@ -383,11 +383,10 @@ let S;
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !Array.isArray(S.lists) || !S.lists.length) {
-    S = {lists: [
-      {id: uid(), name: 'Gengar binder', kind: 'binder', cards: []},
-      {id: uid(), name: 'Card show hit list', kind: 'list', cards: []}
-    ], cur: null, langs: ['en','ja','zh-cn']};
-    S.cur = S.lists[0].id;
+    // a new phone starts with one empty hit list; binders are optional (Lists → Starter sets)
+    S = {lists: [{id: uid(), name: 'My hit list', kind: 'list', cards: []}], cur: null, langs: ['en','ja','zh-cn'],
+      seedGengar: 3, seeds: {cubone: 1, jen: 1, sableye: 1, mimikyu: 1}};
+    S.cur = S.lists[0].id; save();
   }
   if (!S.langs) S.langs = ['en','ja','zh-cn'];
   if (!S.pct) S.pct = {NM: 100, LP: 85, MP: 65, HP: 45, DMG: 30};
@@ -711,7 +710,6 @@ function openCard(k) {
     <label class="msg" for="cNote" style="display:block;margin-bottom:6px">Note: price, condition, which table</label>
     <input class="in" id="cNote" value="${esc(c.note || '')}" placeholder="Table 14 had it for $35">`);
   openSheet.card = c;
-  holoFx();
   paintPrice(c, 'idle');
   if (!c.price && c.id && !(c.manual > 0)) { paintPrice(c, 'loading'); fetchPrice(c).then(() => { save(); if (openSheet.card === c) paintPrice(c); }).catch(() => { if (openSheet.card === c) paintPrice(c, 'fail'); }); }
   if (prev) $('#cPrev').onclick = () => openCard(prev.k);
@@ -868,7 +866,6 @@ function openPreview(c, alts, sure) {
     <button class="btn" id="pvAdd" style="width:100%;margin-top:6px">${own.length ? 'Add to another list…' : 'Add to a list…'}</button>
     ${alts.length > 1 ? `<button class="btn alt" id="pvAll" style="width:100%;margin-top:8px">Not it? See ${alts.length > 2 ? 'all ' + alts.length + ' matches' : 'the other match'}</button>` : ''}
     <button class="btn alt" id="pvAgain" style="width:100%;margin-top:8px">Scan another card</button>`);
-  holoFx();
   paintPrice(c, c.price ? 'idle' : 'loading');
   if (!c.price) fetchPrice(c).then(() => { if ($('#cPrice') && sheetOpen) paintPrice(c); }).catch(() => { if ($('#cPrice')) paintPrice(c, 'fail'); });
   if (prev) $('#cPrev').onclick = () => openPreview(prev, alts, sure);
@@ -921,19 +918,6 @@ async function scanFile(file) {
     msg(navigator.onLine === false && !ocrW ? 'The card reader needs signal the first time. Try again once you have signal, then it works offline.' : "Couldn't read the photo. Try again, or type the name and number below.");
     const pb = $('.pbar'); if (pb) pb.remove();
     paintScan(img, {nums: [], codes: [], names: []});
-  }
-}
-function holoFx() {
-  const h = $('#holo'); if (!h || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const set = (g, x, y) => { g.style.setProperty('--ry', ((x - .5) * 18).toFixed(1) + 'deg'); g.style.setProperty('--rx', ((.5 - y) * 18).toFixed(1) + 'deg'); g.style.setProperty('--hx', (x * 100).toFixed(0) + '%'); g.style.setProperty('--hy', (y * 100).toFixed(0) + '%'); };
-  const cl = v => Math.min(1, Math.max(0, v));
-  const mv = e => { const r = h.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; set(h, cl((p.clientX - r.left) / r.width), cl((p.clientY - r.top) / r.height)); };
-  h.addEventListener('pointermove', mv); h.addEventListener('touchmove', mv, {passive: true});
-  h.addEventListener('pointerleave', () => set(h, .5, .5));
-  if (!holoFx.tilt) {
-    holoFx.tilt = true;
-    const on = () => addEventListener('deviceorientation', e => { const g = $('#holo'); if (!g || e.gamma == null) return; set(g, cl(.5 + e.gamma / 60), cl(.5 + (e.beta - 45) / 60)); });
-    try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') on(); }).catch(() => {}); else on(); } catch (e) {}
   }
 }
 
@@ -1105,6 +1089,7 @@ function renderHome() {
   const binders = S.lists.filter(l => l.kind === 'binder');
   $('#hTiles').innerHTML = binders.length ? binders.map(l => { const g = l.cards.filter(c => c.got).length, m = l.cards.length, im = l.cards.find(c => c.img || c.photo); return `<button class="tile ${m && g === m ? 'done' : ''}" data-open="${esc(l.id)}" ${im ? `style="--tbg:url('${esc(im.photo || im.img)}')"` : ''}>${fan(l)}<b>${esc(l.name)}</b><small>${m ? (g === m ? `Complete · all ${m}` : `${m - g} to find · ${g} of ${m}`) : 'Empty'}</small><div class="mini"><i style="width:${m ? g / m * 100 : 0}%"></i></div></button>`; }).join('') : '<p class="msg">No binders yet. Fill one from Lists → Starter sets.</p>';
   sortable($('#hHot .hot'), '.hl', listDrop()); sortable($('#hTiles'), '.tile', listDrop());
+  $('#hDragHint').style.display = S.lists.length > 1 ? '' : 'none';
 }
 function renderAll() { renderLists(); renderBinder(); renderHome(); if (results.length) renderResults(); }
 function show(v) {
