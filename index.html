@@ -1153,10 +1153,11 @@ async function runScan(src) {
       if (!parseScan(text).names.length) { text += await read(prep(src.im, [0, 0, 1, .2], 1400, false), '11') + '\n'; }
       if (!parseScan(text).nums.length && !parseScan(text).codes.length) text += await read(prep(src.im, [0, .8, 1, .2], 1800, false), '11') + '\n';
     } else {
-      text += await read(prep(src.im, [0, 0, 1, 1], 1500), '3') + '\n'; bar(.7); if (!sheetOpen) return;
-      text += await read(prep(src.im, [0, .78, 1, .22], 1700, true), '11') + '\n';
+      text += await read(prep(src.im, [0, 0, 1, 1], 1500), '6') + '\n'; bar(.7); if (!sheetOpen) return;
+      text += await read(prep(src.im, [0, .78, 1, .22], 1700), '6') + '\n';
+      if (!parseScan(text).nums.length && !parseScan(text).codes.length) text += await read(prep(src.im, [0, .78, 1, .22], 1700, true), '11') + '\n';
     }
-    await w.setParameters({tessedit_pageseg_mode: '3', tessedit_char_whitelist: ''});
+    await w.setParameters({tessedit_pageseg_mode: '6', tessedit_char_whitelist: ''});
     bar(1); if (!sheetOpen) return;
     done(); resolveScan({u: src.url, im: src.im}, parseScan(text), text);
   } catch (e) {
