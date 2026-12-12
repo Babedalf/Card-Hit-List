@@ -158,6 +158,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
   <p class="hint" id="hDragHint" style="text-align:left;margin:-4px 2px 10px">Hold and drag a binder or hit list to reorder</p>
   <div class="tiles" id="hTiles"></div>
   <div class="qa"><button class="btn" id="hNewB">New binder</button><button class="btn alt" id="hNew">New hit list</button></div>
+  <p class="hint" style="margin-top:18px">Something off or have an idea? <button class="linkb" id="hFb">Send feedback</button></p>
 </section>
 
 <section class="view" id="v-binder">
@@ -237,6 +238,7 @@ body.dragging{-webkit-user-select:none;user-select:none;overflow:hidden}
 .vfFrame::before,.vfFrame::after{content:"";position:absolute;left:6%;right:6%;height:11%;border:2px dashed #3fe0ffaa;border-radius:6px}
 .vfFrame::before{top:2%}.vfFrame::after{bottom:2%}
 .vfTip{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:600 13px var(--disp);color:#fff;text-shadow:0 1px 4px #000}
+.linkb{border:0;background:none;color:var(--cy);font:inherit;font-weight:600;padding:12px 4px;margin:-12px 0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .hint{font-size:12.5px;color:var(--faint);text-align:center;margin-top:10px}
 .ckc{position:absolute;right:0;top:0;width:44px;height:44px;z-index:3;display:grid;place-items:center;color:rgb(var(--w) / 0.690)}
 .ckc::before{content:"";position:absolute;inset:4px 4px 12px 12px;border-radius:50%;background:#000a;border:2px solid rgb(var(--w) / 0.690);z-index:-1}
@@ -340,6 +342,7 @@ textarea.in{min-height:110px;font-size:13px}
   <div class="seg" style="--n:3;margin:0 0 14px" id="theme" aria-label="Appearance"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
   <div id="lsBox"></div>
   <div class="qa" style="margin-top:4px"><button class="btn" id="newBinder">New binder</button><button class="btn alt" id="newList">New hit list</button></div>
+  <button class="btn alt" id="fbBtn" style="width:100%;margin-top:12px">Send feedback</button>
   <details id="aiBox">
     <summary>Card scanning</summary>
     <p class="msg">The camera reads the card's name and number on your phone for free. For much better recognition, including glare, Japanese cards and cards that aren't in the database, add your own Anthropic API key. Each scan then sends the photo to Claude, which costs roughly a cent per scan on your Anthropic account. Your key and photos only go from this phone to Anthropic, and the key is never included in backups.</p>
@@ -348,7 +351,7 @@ textarea.in{min-height:110px;font-size:13px}
       <label>Recognition<select class="in" id="aiModel"><option value="claude-sonnet-5-5">Most accurate</option><option value="claude-haiku-5-5">Faster and cheaper</option></select></label>
       <div class="qa" style="margin-top:4px"><button class="btn" id="aiSave">Save key</button><button class="btn alt" id="aiDel">Remove key</button></div>
       <p class="msg" id="aiState" style="margin:4px 0 0"></p>
-      <p class="msg" style="margin:0">Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--cy)">console.anthropic.com</a> (add a few dollars of credit).</p>
+      <p class="msg" style="margin:0">Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--cy);display:inline-block;padding:12px 2px;margin:-12px 0">console.anthropic.com</a> (add a few dollars of credit).</p>
     </div>
   </details>
   <details>
@@ -936,8 +939,10 @@ function paintPrice(c, st) {
     h += `<p class="msg">${st === 'loading' ? 'Looking up the market price…' : st === 'fail' ? "Couldn't reach prices. Check your signal, or type a market price below." : 'No market price on file. Japanese and Chinese cards often have none, so check sold listings and type one in.'}</p>`;
   }
   h += `<div class="row" style="margin-top:10px"><input class="in" id="cMan" type="number" step="0.01" inputmode="decimal" placeholder="Your market price ($)" value="${c.manual > 0 ? esc(c.manual) : ''}" style="flex:1">${c.id ? '<button class="btn alt" id="cRef" aria-label="Refresh price" style="padding:0 16px">↻</button>' : ''}</div>
-    <div class="plinks"><a href="https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">eBay sold</a><a href="https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(c.name + ' ' + c.setName)}" target="_blank" rel="noopener">TCGplayer</a><a href="https://www.pricecharting.com/search-products?q=${q}&type=prices" target="_blank" rel="noopener">PriceCharting</a></div></div>`;
+    <div class="plinks"><a href="https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">eBay sold</a><a href="https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(c.name + ' ' + c.setName)}" target="_blank" rel="noopener">TCGplayer</a><a href="https://www.pricecharting.com/search-products?q=${q}&type=prices" target="_blank" rel="noopener">PriceCharting</a></div>
+    <p class="hint" style="text-align:left;margin:10px 2px 0">Price look wrong? <button class="linkb" id="cFb">Tell Jett</button></p></div>`;
   box.innerHTML = h;
+  const fbl = $('#cFb'); if (fbl) fbl.onclick = () => { const mm = market(c); feedback('Price looks wrong', `${c.name} · ${c.setName} #${c.num}${c.v ? ' · ' + c.v : ''} · ${LANGS[c.lang] || c.lang} · id ${c.id || 'manual'} · app shows ${mm ? (mm.est ? '~' : '') + money(mm.cur, mm.v) + ' (' + mm.src + ')' : 'no price'}`); };
   box.querySelectorAll('[data-vr]').forEach(b => b.onclick = () => { c.vr = b.dataset.vr; save(); paintPrice(c); });
   $('#cMan').onchange = e => { const v = parseFloat(e.target.value); c.manual = v > 0 ? Math.round(v * 100) / 100 : null; save(); paintPrice(c); };
   const rf = $('#cRef'); if (rf) rf.onclick = () => { paintPrice(c, 'loading'); const keep = c.price; c.price = null; fetchPrice(c).then(() => { save(); paintPrice(c); toast('Price updated'); }).catch(() => { c.price = keep; paintPrice(c, 'fail'); }); };
@@ -1579,6 +1584,36 @@ async function openShared() {
   };
 }
 
+/* ---------- feedback: opens the tester's email app with the details filled in ---------- */
+const APP_V = '2026.12.12', FEEDBACK_TO = 'Jettreed.work@gmail.com';
+function deviceInfo() {
+  const ua = navigator.userAgent, os = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iOS ' + ((ua.match(/OS (\d+[_\d]*)/) || [])[1] || '').replace(/_/g, '.') : /Android/.test(ua) ? 'Android ' + ((ua.match(/Android ([\d.]+)/) || [])[1] || '') : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other';
+  const br = /CriOS|Chrome/.test(ua) && !/Edg/.test(ua) ? 'Chrome' : /Edg/.test(ua) ? 'Edge' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'Browser';
+  return `${os.trim()} · ${br} · ${screen.width}×${screen.height} · ${standalone() ? 'installed app' : 'in browser'} · ${document.documentElement.dataset.theme || ''} mode`;
+}
+function feedback(kind, about) {
+  const kinds = ['Bug', 'Idea', 'Price looks wrong', 'Other'];
+  let k = kind || 'Bug';
+  const draw = () => {
+    const keep = $('#fbTxt') ? $('#fbTxt').value : '';
+    openSheet(`<h3>Send feedback</h3><p class="meta">Tell Jett what broke, what's confusing or what would help. Your email app opens with this filled in, and nothing is sent until you tap send there.</p>
+      <div class="r2" id="fbKind" style="padding-top:12px">${kinds.map(x => `<button class="chip ${x === k ? 'on' : ''}" data-k="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      ${about ? `<p class="msg" style="margin:10px 0 0">About: ${esc(about)}</p>` : ''}
+      <textarea class="in" id="fbTxt" style="margin-top:10px;min-height:130px;font-size:16px" placeholder="${k === 'Bug' ? 'What did you tap, and what happened?' : k === 'Idea' ? 'What would make the app better for you?' : k === 'Price looks wrong' ? 'What price did you expect, and where did you see it?' : 'What’s on your mind?'}">${esc(keep)}</textarea>
+      <div class="acts"><button class="btn" id="fbSend">Send by email</button><button class="btn alt" id="fbNo">Cancel</button></div>
+      <p class="msg" style="margin-top:8px">Goes to ${esc(FEEDBACK_TO)}. Also added: app version ${APP_V} and ${esc(deviceInfo())}. No lists or prices are included.</p>`);
+    $('#sh').onclick = e => { const b = e.target.closest('#fbKind [data-k]'); if (b) { k = b.dataset.k; draw(); } };
+    $('#fbNo').onclick = closeSheet;
+    $('#fbSend').onclick = () => {
+      const msg = $('#fbTxt').value.trim(); if (!msg) { $('#fbTxt').focus(); return toast('Add a few words first'); }
+      const body = `${msg}\n\n${about ? 'About: ' + about + '\n' : ''}— Hit List Binder ${APP_V}\n${deviceInfo()}`;
+      (window.__mail || (u => { location.href = u; }))(`mailto:${FEEDBACK_TO}?subject=${encodeURIComponent('Hit List Binder: ' + k)}&body=${encodeURIComponent(body)}`);
+      closeSheet(); toast('Opening your email app…');
+    };
+  };
+  draw();
+}
+
 /* ---------- lists ---------- */
 function listPicker() {
   openSheet(`<h3 style="margin-bottom:12px">Switch list</h3>${S.lists.map(l => { const g = l.cards.filter(c => c.got).length; return `<button class="lcard ${l.id === S.cur ? 'on' : ''}" data-pick="${esc(l.id)}">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div></button>`; }).join('')}<div class="qa" style="margin-top:4px"><button class="btn" id="pkNewB">New binder</button><button class="btn alt" id="pkNew">New hit list</button></div>`);
@@ -1807,6 +1842,8 @@ $('#lsBox').onclick = e => {
   const o = e.target.closest('[data-open]'); if (o) { pick(o.dataset.open); show('binder'); }
 };
 $('#newList').onclick = newList;
+$('#fbBtn').onclick = () => feedback();
+$('#hFb').onclick = () => feedback();
 $('#theme').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { S.theme = b.dataset.t; save(); applyTheme(); } };
 $('#hNew').onclick = newList;
 $('#hNewB').onclick = () => binderWizard();
