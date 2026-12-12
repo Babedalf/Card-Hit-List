@@ -243,7 +243,7 @@ body.dragging{-webkit-user-select:none;user-select:none;overflow:hidden}
 .btn:disabled{opacity:.6}
 .res-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(min-width:600px){.res-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.add{position:absolute;right:5px;top:5px;width:30px;height:30px;border-radius:50%;background:#000b;border:2px solid #ffffffcc;color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px}
+.add{position:absolute;right:3px;top:3px;width:38px;height:38px;padding:0;z-index:2;border-radius:50%;background:#000b;border:2px solid #ffffffcc;color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px}
 .pk.has{box-shadow:0 0 0 2px var(--cy),0 0 18px #3fe0ff55}
 .pk.has .add{background:var(--holo);border-color:transparent;color:#120c22}
 details{background:#ffffff07;border:1px solid #ffffff12;border-radius:16px;padding:12px 14px;margin-top:12px}
@@ -262,7 +262,7 @@ summary{font:600 15px var(--disp);min-height:28px;cursor:pointer;letter-spacing:
   </form>
   <div class="r2" id="sLangs" style="padding-top:10px"></div>
   <div class="r2" id="recent" style="padding-top:6px"></div>
-  <div class="msg" id="sMsg" style="min-height:20px">Type an English name. Japanese and Chinese names are filled in for you.</div>
+  <div class="msg" id="sMsg" style="min-height:20px">Type an English name. Japanese and Chinese names are filled in for you. Tap a card to see its prices, or + to add it.</div>
   <div id="sAllRow" style="display:none;margin-bottom:10px"><button class="btn alt" id="sAll" style="width:100%"></button></div>
   <div class="res-grid" id="sRes"></div>
 
@@ -1022,30 +1022,32 @@ async function findExact(p, text, lang) {
   return sortCards(c).sort((a, b) => b.s - a.s).slice(0, 12);
 }
 function inLists(c) { const out = []; for (const l of S.lists) for (const x of l.cards) if (x.k === c.k || x.base === c.k) out.push({l, x}); return out; }
-function openPreview(c, alts, sure) {
-  const i = alts.indexOf(c), prev = alts[i - 1], next = alts[i + 1], own = inLists(c);
+function openPreview(c, alts, sure, from) {
+  const i = alts.indexOf(c), prev = alts[i - 1], next = alts[i + 1], own = inLists(c), srch = from === 'search', tl = cur(), inCur = srch && inList(tl, c.k);
   const big = c.photo || (c.img ? c.img.replace('/low.webp', '/high.webp') : '');
   openSheet(`<div class="stage">
-      <button class="ib" id="cPrev" aria-label="Previous match" ${prev ? '' : 'disabled'}>${IC.left}</button>
+      <button class="ib" id="cPrev" aria-label="Previous ${srch ? 'result' : 'match'}" ${prev ? '' : 'disabled'}>${IC.left}</button>
       <div class="holo" id="holo"><div class="ph">${esc(c.name)}</div>${big ? `<img src="${esc(big)}" data-low="${esc(c.img)}" alt="" style="position:relative" onerror="if(this.dataset.low&&this.src!==this.dataset.low){this.src=this.dataset.low}else{this.remove()}">` : ''}</div>
-      <button class="ib" id="cNext" aria-label="Next match" ${next ? '' : 'disabled'}>${IC.right}</button>
+      <button class="ib" id="cNext" aria-label="Next ${srch ? 'result' : 'match'}" ${next ? '' : 'disabled'}>${IC.right}</button>
     </div>
     <h3>${esc(c.name)}</h3>
-    <div class="pills2"><span class="pill">${esc(LANGS[c.lang] || c.lang)}</span>${c.ai ? '<span class="pill">Read from your photo</span>' : sure && i === 0 || alts.length === 1 ? '<span class="pill h">Exact match</span>' : `<span class="pill">Match ${i + 1} of ${alts.length}</span>`}${c.v ? `<span class="pill">${esc(c.v)}</span>` : ''}</div>
+    <div class="pills2"><span class="pill">${esc(LANGS[c.lang] || c.lang)}</span>${srch ? `<span class="pill">Result ${i + 1} of ${alts.length}</span>` : c.ai ? '<span class="pill">Read from your photo</span>' : sure && i === 0 || alts.length === 1 ? '<span class="pill h">Exact match</span>' : `<span class="pill">Match ${i + 1} of ${alts.length}</span>`}${c.v ? `<span class="pill">${esc(c.v)}</span>` : ''}</div>
     ${c.ai ? '<p class="msg" style="margin:8px 0 0">This card isn\'t in the free card database, so these details come from your photo. Add a market price yourself, or check sold listings below.</p>' : ''}
     <div class="meta">${esc(c.setName)} · #${esc(c.num)}${c.tot ? '/' + esc(c.tot) : ''}${c.date ? ' · ' + esc(c.date.slice(0, 4)) : ''}</div>
+    ${srch ? `<div class="mainact" style="grid-template-columns:1fr"><button class="btn ${inCur ? 'alt' : 'gotb'}" id="pvToggle">${inCur ? `✓ In ${esc(tl.name)} · tap to remove` : `+ Add to ${esc(tl.name)}`}</button></div>` : ''}
     <div id="cPrice"></div>
     ${own.length ? `<p class="count" style="margin:4px 2px 8px">Already in your lists</p>${own.map(({l, x}) => `<button class="mrow" data-sl="${esc(l.id)}" data-sk="${esc(x.k)}"><div class="tx"><b>${esc(l.name)}</b><small>${esc(x.v || 'Card')} · ${x.got ? '✓ got it' : 'still need'}</small></div>${IC.right}</button>`).join('')}` : ''}
-    <button class="btn" id="pvAdd" style="width:100%;margin-top:6px">${own.length ? 'Add to another list…' : 'Add to a list…'}</button>
-    ${alts.length > 1 ? `<button class="btn alt" id="pvAll" style="width:100%;margin-top:8px">Not it? See ${alts.length > 2 ? 'all ' + alts.length + ' matches' : 'the other match'}</button>` : ''}
-    <button class="btn alt" id="pvAgain" style="width:100%;margin-top:8px">Scan another card</button>`);
+    <button class="btn ${srch ? 'alt' : ''}" id="pvAdd" style="width:100%;margin-top:6px">${srch ? 'Add to a different list…' : own.length ? 'Add to another list…' : 'Add to a list…'}</button>
+    ${!srch && alts.length > 1 ? `<button class="btn alt" id="pvAll" style="width:100%;margin-top:8px">Not it? See ${alts.length > 2 ? 'all ' + alts.length + ' matches' : 'the other match'}</button>` : ''}
+    ${srch ? '' : '<button class="btn alt" id="pvAgain" style="width:100%;margin-top:8px">Scan another card</button>'}`);
   paintPrice(c, c.price ? 'idle' : 'loading');
   if (!c.price) fetchPrice(c).then(() => { if ($('#cPrice') && sheetOpen) paintPrice(c); }).catch(() => { if ($('#cPrice')) paintPrice(c, 'fail'); });
-  if (prev) $('#cPrev').onclick = () => openPreview(prev, alts, sure);
-  if (next) $('#cNext').onclick = () => openPreview(next, alts, sure);
+  if (prev) $('#cPrev').onclick = () => openPreview(prev, alts, sure, from);
+  if (next) $('#cNext').onclick = () => openPreview(next, alts, sure, from);
   $('#pvAdd').onclick = () => addToOther(c, true);
   if ($('#pvAll')) $('#pvAll').onclick = () => showMatches(alts);
-  $('#pvAgain').onclick = () => $('#camIn').click();
+  if ($('#pvAgain')) $('#pvAgain').onclick = () => startScan();
+  if ($('#pvToggle')) $('#pvToggle').onclick = () => { toggleResult(c.k, c); openPreview(c, alts, sure, from); };
   $('#sh').onclick = e => { const b = e.target.closest('[data-sk]'); if (b) { pick(b.dataset.sl); show('binder'); openCard(b.dataset.sk); } };
 }
 function showMatches(alts) {
@@ -1196,26 +1198,26 @@ async function search(q, fromScan) {
   }));
   results = sortCards(all.flat());
   if (scanNum) { const hit = c => scanNum.codes.includes(String(c.num).toUpperCase()) || scanNum.nums.includes(numKey(c.num)); const a = results.filter(hit); results = a.concat(results.filter(c => !hit(c))); if (a.length) notes.unshift(`${a.length} match the number in your photo, shown first`); }
-  $('#sMsg').textContent = results.length ? `${results.length} card${results.length === 1 ? '' : 's'}, oldest first` + (notes.length ? ' · ' + notes.join(' · ') : '') + '. Tap to add or remove.' : `Nothing found${notes.length ? ' · ' + notes.join(' · ') : ''}. Try another spelling, or add it by hand below.`;
+  $('#sMsg').textContent = results.length ? `${results.length} card${results.length === 1 ? '' : 's'}, oldest first` + (notes.length ? ' · ' + notes.join(' · ') : '') + '. Tap a card for prices, + to add.' : `Nothing found${notes.length ? ' · ' + notes.join(' · ') : ''}. Try another spelling, or add it by hand below.`;
   renderResults();
 }
 const inList = (l, k) => l.cards.some(c => c.k === k || c.base === k);
 function renderResults() {
   const l = cur();
-  $('#sRes').innerHTML = results.map(c => { const h = inList(l, c.k); return `<button class="pk ${h ? 'has' : ''}" data-r="${esc(c.k)}" aria-label="${esc(c.name)}, ${esc(c.setName)}${h ? ', in list' : ''}">
+  $('#sRes').innerHTML = results.map(c => { const h = inList(l, c.k); return `<div class="pk ${h ? 'has' : ''}" data-r="${esc(c.k)}" role="button" tabindex="0" aria-label="${esc(c.name)}, ${esc(c.setName)}. Open card">
     <div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
     ${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="" onerror="this.remove()">` : ''}
     <span class="tag">${esc(SHORT[c.lang])} · ${esc(c.setName)}</span>
-    <span class="add">${h ? '✓' : '+'}</span></button>`; }).join('');
+    <button class="add" data-add="${esc(c.k)}" aria-label="${h ? 'Remove from ' + esc(l.name) : 'Add to ' + esc(l.name)}">${h ? '✓' : '+'}</button></div>`; }).join('');
   const missing = results.filter(c => !inList(l, c.k)).length;
   $('#sAllRow').style.display = results.length ? 'block' : 'none';
   $('#sAll').textContent = missing ? `Add all ${missing} to ${l.name}` : `All of these are in ${l.name}`;
   $('#sAll').disabled = !missing;
 }
-function toggleResult(k) {
+function toggleResult(k, given) {
   const l = cur();
   if (inList(l, k)) { const gone = l.cards.filter(c => c.k === k || c.base === k); l.cards = l.cards.filter(c => !gone.includes(c)); toast('Removed from ' + l.name, () => { l.cards.push(...gone); save(); renderResults(); renderHeader(); }); }
-  else { const c = results.find(r => r.k === k); l.cards.push({...c, got: false, note: ''}); toast('Added to ' + l.name); }
+  else { const c = given || results.find(r => r.k === k); if (!c) return; l.cards.push({...c, got: false, note: ''}); toast('Added to ' + l.name, () => { l.cards = l.cards.filter(x => x.k !== c.k || x.got); save(); renderResults(); renderHeader(); }); }
   save(); renderResults(); renderHeader();
 }
 function renderRecent() { $('#recent').innerHTML = (S.recent || []).length ? '<span class="msg" style="margin:0;align-self:center;flex:none">Recent</span>' + (S.recent || []).map(r => `<button class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('') : ''; }
@@ -1387,7 +1389,11 @@ $('#sLangs').innerHTML = Object.keys(LANGS).map(g => `<button class="chip" data-
 const paintLangs = () => document.querySelectorAll('#sLangs .chip').forEach(c => c.classList.toggle('on', S.langs.includes(c.dataset.l)));
 $('#sLangs').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; const g = b.dataset.l; S.langs = S.langs.includes(g) ? S.langs.filter(x => x !== g) : S.langs.concat(g); save(); paintLangs(); };
 $('#recent').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { $('#sQ').value = b.dataset.q; search(b.dataset.q); } };
-$('#sRes').onclick = e => { const b = e.target.closest('[data-r]'); if (b) toggleResult(b.dataset.r); };
+$('#sRes').onclick = e => {
+  const a = e.target.closest('[data-add]'); if (a) return toggleResult(a.dataset.add);
+  const b = e.target.closest('[data-r]'); if (b) { const c = results.find(r => r.k === b.dataset.r); if (c) openPreview(c, results, false, 'search'); }
+};
+$('#sRes').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('[data-r]')) e.target.click(); };
 $('#sAll').onclick = () => { const l = cur(); const add = results.filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''})); l.cards.push(...add); save(); renderResults(); renderHeader(); toast(add.length ? `Added ${add.length} cards to ${l.name}` : 'Nothing new to add', add.length ? () => { l.cards = l.cards.filter(c => !add.includes(c)); save(); renderResults(); renderHeader(); } : null); };
 $('#mLang').innerHTML = Object.keys(LANGS).map(g => `<option value="${g}" ${g === 'zh-cn' ? 'selected' : ''}>${esc(LANGS[g])}</option>`).join('');
 function shrink(file) {
