@@ -379,6 +379,10 @@ textarea.in{min-height:110px;font-size:13px}
 .row{display:flex;gap:8px;align-items:center}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(8px);background:#1d1730;border:1px solid #ffffff22;padding:4px 4px 4px 18px;min-height:52px;border-radius:999px;font-size:14px;font-weight:500;z-index:30;opacity:0;transition:all .2s;pointer-events:none;box-shadow:0 10px 30px #000a;white-space:nowrap;display:flex;align-items:center;gap:10px;max-width:94vw}
 .toast span{overflow:hidden;text-overflow:ellipsis}
+#print{display:none}
+@media print{body{background:#fff!important;color:#000}body>*:not(#print){display:none!important}#print{display:block;font:11pt/1.35 Rubik,system-ui,sans-serif;color:#000}
+#print h1{font-size:18pt;margin:0 0 4pt}#print p{margin:0 0 10pt;color:#333}#print table{width:100%;border-collapse:collapse}#print th,#print td{border-bottom:1px solid #ccc;padding:4pt 5pt;text-align:left;vertical-align:top}
+#print th{font-size:9pt;text-transform:uppercase;letter-spacing:.5pt;color:#555}#print td.bx{width:12pt}#print td.bx::before{content:"";display:inline-block;width:9pt;height:9pt;border:1px solid #000}#print tr{break-inside:avoid}}
 .toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{border:0;background:#ffffff14;color:var(--cy);font:700 14px var(--disp);border-radius:999px;padding:0 18px;min-height:44px}
 .toast:not(.undo){padding-right:18px}.toast:not(.undo) button{display:none}
@@ -391,6 +395,7 @@ textarea.in{min-height:110px;font-size:13px}
 </nav>
 <div class="sheet" id="sheet"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
 <div id="offline" style="display:none;position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);z-index:12;background:#ffd166;color:#2a1a00;font:700 13px var(--disp);padding:5px 14px;border-radius:999px;box-shadow:0 6px 20px #000a">No signal · showing saved data</div>
+<div id="print" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">Undo</button></div>
 
 <script>
@@ -607,7 +612,7 @@ function renderBinder() {
   $('#bRing').setAttribute('stroke-dasharray', `${(n ? got / n : 0) * 232.5} 233`); $('#bRing').style.opacity = got ? 1 : 0;
   const need = l.cards.filter(c => !c.got), budget = need.reduce((s, c) => { const m = market(c); return m && m.cur === '$' ? s + maxFor(m, 'NM') : s; }, 0);
   const spent = l.cards.reduce((s, c) => s + (c.got && c.paid > 0 ? c.paid : 0), 0);
-  $('#bStats').innerHTML = n ? `<span class="stat"><b>${got}</b> of ${n} got</span>${spent ? `<span class="stat">Spent <b>$${spent.toLocaleString(undefined, {minimumFractionDigits: spent % 1 ? 2 : 0, maximumFractionDigits: 2})}</b></span>` : ''}${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}${offlineOK && l.cards.some(c => c.img) ? `<button class="stat btn-s" id="offBtn">${l.offlineAt ? `Saved offline ${esc(l.offlineAt)} · <b>Update</b>` : '<b>Save for no signal</b>'}</button>` : ''}${l.cards.some(c => c.id) ? `<button class="stat btn-s" id="priceBtn">${pricing ? 'Updating…' : l.pricedAt ? `Prices from ${esc(l.pricedAt)} · <b>Refresh</b>` : '<b>Get prices</b>'}</button>` : ''}` : '<span class="stat">Empty so far</span>';
+  $('#bStats').innerHTML = n ? `<span class="stat"><b>${got}</b> of ${n} got</span>${spent ? `<span class="stat">Spent <b>$${spent.toLocaleString(undefined, {minimumFractionDigits: spent % 1 ? 2 : 0, maximumFractionDigits: 2})}</b></span>` : ''}${budget ? `<span class="stat gold">NM max <b>$${Math.round(budget).toLocaleString()}</b></span>` : ''}${offlineOK && l.cards.some(c => c.img) ? `<button class="stat btn-s" id="offBtn">${l.offlineAt ? `Saved offline ${esc(l.offlineAt)} · <b>Update</b>` : '<b>Save for no signal</b>'}</button>` : ''}<button class="stat btn-s" id="shareBtn"><b>Share</b></button>${l.cards.some(c => c.id) ? `<button class="stat btn-s" id="priceBtn">${pricing ? 'Updating…' : l.pricedAt ? `Prices from ${esc(l.pricedAt)} · <b>Refresh</b>` : '<b>Get prices</b>'}</button>` : ''}` : '<span class="stat">Empty so far</span>';
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.f === bFilter));
   $('#viewBtn').innerHTML = isList() ? IC.grid : IC.rows;
   $('#viewBtn').setAttribute('aria-label', isList() ? 'Show as binder pages' : 'Show as a list');
@@ -1375,6 +1380,78 @@ function toggleResult(k, given) {
 }
 function renderRecent() { $('#recent').innerHTML = (S.recent || []).length ? '<span class="msg" style="margin:0;align-self:center;flex:none">Recent</span>' + (S.recent || []).map(r => `<button class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('') : ''; }
 
+/* ---------- sharing: a list packed into a link, a printable want list, a spreadsheet ---------- */
+const IMGP = [['https://assets.tcgdex.net/', '~'], ['https://images.pokemontcg.io/', '^']];
+const packImg = u => { for (const [a, b] of IMGP) if ((u || '').startsWith(a)) return b + u.slice(a.length); return u || ''; };
+const unpackImg = u => { for (const [a, b] of IMGP) if ((u || '').startsWith(b)) return a + u.slice(b.length); return u || ''; };
+const b64u = bytes => { let s = ''; for (const x of bytes) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+async function squeeze(txt, back) {
+  const cs = back ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw');
+  const out = new Blob([back ? txt : new TextEncoder().encode(txt)]).stream().pipeThrough(cs);
+  return back ? new Response(out).text() : new Uint8Array(await new Response(out).arrayBuffer());
+}
+async function shareLink(l, needOnly) {
+  const cards = l.cards.filter(c => !needOnly || !c.got);
+  const pack = {v: 1, n: l.name, b: l.kind === 'binder' ? 1 : 0, c: cards.map(c => [c.k, c.id || '', c.lang, c.name, c.set || '', c.setName || '', c.num || '', c.date || '', packImg(c.img), c.v || '', c.vs || '', c.vt || '', c.got ? 1 : 0])};
+  const data = 'CompressionStream' in window ? 'z' + b64u(await squeeze(JSON.stringify(pack))) : 'j' + b64u(new TextEncoder().encode(JSON.stringify(pack)));
+  return location.origin + location.pathname + '#share=' + data;
+}
+async function readShare(data) {
+  const raw = unb64u(data.slice(1)), txt = data[0] === 'z' ? await squeeze(raw, true) : new TextDecoder().decode(raw), p = JSON.parse(txt);
+  if (!p || !Array.isArray(p.c)) throw new Error('bad');
+  return {name: String(p.n || 'Shared list'), kind: p.b ? 'binder' : 'list', cards: p.c.filter(a => Array.isArray(a) && a[0] && a[3]).map(a => ({k: String(a[0]), id: a[1], lang: a[2], name: a[3], set: a[4], setName: a[5], num: a[6], date: a[7], img: unpackImg(a[8]), v: a[9] || undefined, vs: a[10] || undefined, vt: a[11] || undefined, base: String(a[0]).includes('|') ? String(a[0]).split('|')[0] : undefined, got: !!a[12], note: ''}))};
+}
+function shareSheet(l) {
+  const need = l.cards.filter(c => !c.got).length;
+  openSheet(`<h3>Share ${esc(l.name)}</h3><p class="meta">Send a link. Whoever opens it sees the cards with pictures and can save a copy in their own app. Nothing is uploaded; the cards travel inside the link.</p>
+    <div class="acts">${need && need < l.cards.length ? `<button class="btn" data-sh="need">Share the ${need} I still need</button>` : ''}<button class="btn ${need && need < l.cards.length ? 'alt' : ''}" data-sh="all">Share all ${l.cards.length} cards</button>
+    <button class="btn alt" id="shPrint">Printable want list</button><button class="btn alt" id="shCsv">Spreadsheet (CSV)</button></div>
+    <p class="msg" id="shMsg" style="margin-top:10px"></p>`);
+  $('#sh').onclick = async e => {
+    const b = e.target.closest('[data-sh]');
+    if (b) {
+      const url = await shareLink(l, b.dataset.sh === 'need'), title = l.name + (b.dataset.sh === 'need' ? ' (still need)' : '');
+      if (url.length > 60000) { $('#shMsg').textContent = 'This list is too big for a link. Use the spreadsheet, or share the cards you still need.'; return; }
+      try { if (navigator.share) { await navigator.share({title, text: title, url}); return closeSheet(); } } catch (er) { if (er && er.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it in a text or email.'); closeSheet(); } catch (er) { $('#shMsg').innerHTML = `Copy this link:<br><textarea class="in" readonly style="min-height:80px;margin-top:6px">${esc(url)}</textarea>`; }
+    }
+    if (e.target.closest('#shPrint')) { closeSheet(); printList(l); }
+    if (e.target.closest('#shCsv')) { closeSheet(); csvList(l); }
+  };
+}
+function printList(l) {
+  const need = sortForPrint(l.cards.filter(c => !c.got)), budget = need.reduce((s, c) => { const m = market(c); return m && !m.plain && m.cur === '$' ? s + maxFor(m, 'NM') : s; }, 0);
+  $('#print').innerHTML = `<h1>${esc(l.name)}</h1><p>Want list · ${need.length} card${need.length === 1 ? '' : 's'} still needed · ${new Date().toLocaleDateString()}${budget ? ` · up to $${Math.round(budget).toLocaleString()} near mint` : ''}</p>
+    <table><thead><tr><th></th><th>Card</th><th>Set</th><th>No.</th><th>Version</th><th>Lang</th><th>Max NM</th></tr></thead><tbody>${need.map(c => { const m = market(c), ok = m && !m.plain; return `<tr><td class="bx"></td><td>${esc(c.name)}</td><td>${esc(c.setName)}</td><td>${esc(c.num)}</td><td>${esc(c.v || '')}</td><td>${esc(SHORT[c.lang] || c.lang)}</td><td>${ok ? (m.est ? '~' : '') + esc(money(m.cur, maxFor(m, 'NM'))) : ''}</td></tr>`; }).join('')}</tbody></table>`;
+  setTimeout(() => window.print(), 50);
+}
+const sortForPrint = a => sortCards(a);
+function csvList(l) {
+  const q = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [['Name', 'Set', 'Number', 'Version', 'Language', 'Release date', 'Got', 'Paid', 'Market (USD)', 'Max NM (USD)', 'Note']].concat(sortCards(l.cards).map(c => { const m = market(c), ok = m && !m.plain; return [c.name, c.setName, c.num, c.v || '', LANGS[c.lang] || c.lang, c.date || '', c.got ? 'yes' : '', c.paid ?? '', ok ? m.v.toFixed(2) : '', ok ? maxFor(m, 'NM').toFixed(2) : '', c.note || '']; }));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\n')], {type: 'text/csv'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = l.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast('Spreadsheet saved to your Downloads / Files');
+}
+/* opening a shared link: preview it, then save a copy if you want */
+async function openShared() {
+  const m = location.hash.match(/^#share=([zj][\w-]+)$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let s; try { s = await readShare(m[1]); } catch (e) { return toast("That share link didn't open. Ask for it again."); }
+  const need = s.cards.filter(c => !c.got).length;
+  openSheet(`<h3>${esc(s.name)}</h3><p class="meta">Someone shared this ${s.kind === 'binder' ? 'binder' : 'hit list'} with you: ${s.cards.length} card${s.cards.length === 1 ? '' : 's'}${need < s.cards.length ? `, ${need} still needed` : ''}.</p>
+    <div class="res-grid" style="margin:12px 0">${s.cards.slice(0, 12).map(c => `<div class="pk ${c.got ? 'got' : ''}"><div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="" onerror="this.remove()">` : ''}${c.vs ? `<span class="vt">${esc(c.vs)}</span>` : ''}${c.got ? '<span class="stamp">GOT</span>' : ''}</div>`).join('')}</div>
+    ${s.cards.length > 12 ? `<p class="msg">…and ${s.cards.length - 12} more.</p>` : ''}
+    <div class="acts"><button class="btn" id="shSave">Save a copy to my lists</button><button class="btn alt" id="shNo">Not now</button></div>`);
+  $('#sh').onclick = null; $('#shNo').onclick = closeSheet;
+  $('#shSave').onclick = () => {
+    const names = new Set(S.lists.map(l => l.name)), l = {id: uid(), name: names.has(s.name) ? s.name + ' (shared)' : s.name, kind: s.kind, cards: s.cards.map(c => ({...c, got: false}))};
+    S.lists.push(l); save(); closeSheet(); pick(l.id); show('binder'); toast(`Saved ${l.name}. Every card starts as still needed.`);
+  };
+}
+
 /* ---------- lists ---------- */
 function listPicker() {
   openSheet(`<h3 style="margin-bottom:12px">Switch list</h3>${S.lists.map(l => { const g = l.cards.filter(c => c.got).length; return `<button class="lcard ${l.id === S.cur ? 'on' : ''}" data-pick="${esc(l.id)}">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div></button>`; }).join('')}<div class="qa" style="margin-top:4px"><button class="btn" id="pkNewB">New binder</button><button class="btn alt" id="pkNew">New hit list</button></div>`);
@@ -1466,10 +1543,11 @@ function ask(title, val, okText, cb, danger) {
 }
 function listMenu(id) {
   const l = S.lists.find(x => x.id === id);
-  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button><button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
+  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button><button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
   $('#sh').onclick = null;
   $('#lmNo').onclick = closeSheet;
   $('#lmKind').onclick = () => { l.kind = l.kind === 'binder' ? 'list' : 'binder'; save(); closeSheet(); renderAll(); toast(`${l.name} moved to ${l.kind === 'binder' ? 'Binders' : 'Hit lists'}`); };
+  $('#lmShare').onclick = () => shareSheet(l);
   $('#lmRen').onclick = () => ask('Rename list', l.name, 'Save', v => { l.name = v; save(); renderAll(); });
   $('#lmReset').onclick = () => ask(`Uncheck all ${l.cards.filter(c => c.got).length} cards in ${l.name}?`, null, 'Uncheck all', () => { const was = l.cards.filter(c => c.got); was.forEach(c => c.got = false); save(); renderAll(); toast('All unchecked', () => { was.forEach(c => c.got = true); save(); renderAll(); }); }, true);
   $('#lmDel').onclick = () => { if (S.lists.length < 2) { closeSheet(); return toast('Keep at least one list'); } ask(`Delete ${l.name} and its ${l.cards.length} cards?`, null, 'Delete', () => { const at = S.lists.indexOf(l); S.lists.splice(at, 1); if (S.cur === l.id) S.cur = S.lists[0].id; save(); renderAll(); toast(`Deleted ${l.name}`, () => { S.lists.splice(at, 0, l); save(); renderAll(); }); }, true); };
@@ -1527,7 +1605,7 @@ $('#chips').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { bC
 $('#viewBtn').onclick = () => { const l = cur(); l.view = isList() ? 'binder' : 'list'; keep.clear(); save(); renderBinder(); };
 $('#findBtn').onclick = () => { const f = $('#findBox'), on = !f.classList.contains('on'); f.classList.toggle('on', on); $('#findBtn').classList.toggle('on', on); if (on) $('#findQ').focus(); else { $('#findQ').value = ''; bFind = ''; renderBinder(); } };
 $('#findQ').oninput = e => { bFind = e.target.value.trim(); bPage = 0; renderBinder(); };
-$('#bStats').onclick = e => { if (e.target.closest('#priceBtn')) updatePrices(); if (e.target.closest('#offBtn')) saveOffline(); };
+$('#bStats').onclick = e => { if (e.target.closest('#shareBtn')) shareSheet(cur()); if (e.target.closest('#priceBtn')) updatePrices(); if (e.target.closest('#offBtn')) saveOffline(); };
 let press = null;
 const bb = $('#bBody');
 bb.addEventListener('pointerdown', e => { const p = e.target.closest('.pk[data-k]'); if (!p || e.target.closest('[data-ck]')) return; press = {k: p.dataset.k, x: e.clientX, y: e.clientY, fired: false}; press.t = setTimeout(() => { if (press) { press.fired = true; quickToggle(press.k); } }, 480); });
@@ -1650,7 +1728,7 @@ document.addEventListener('click', e => { if (e.target.closest('#hLater')) { S.i
 document.addEventListener('click', async e => { if (!e.target.closest('#hInst') || !installEvt) return; const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (er) {} paintInstall(); });
 const net = () => { $('#offline').style.display = navigator.onLine === false ? 'block' : 'none'; };
 addEventListener('online', net); addEventListener('offline', net); net();
-load(); restoreFilter(); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
+load(); restoreFilter(); setTimeout(openShared, 0); addEventListener('hashchange', openShared); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
 fixOldCards();
 { const n = dropPocket(); if (n) { renderAll(); toast(`Removed ${n} TCG Pocket card${n === 1 ? '' : 's'} (digital only)`); } }
 }
