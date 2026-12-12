@@ -933,7 +933,8 @@ const isPocket = sid => POCKET.has(sid) || /^(A\d+[a-z]?|B\d+[a-z]?|P-[A-Z])$/.t
 const pocketCard = b => isPocket(setOf(b.id || '')) || /\/tcgp\//.test(b.image || b.img || '');
 const STAMPS = {'1st-edition': '1st Edition', 'set-logo': 'Set-logo stamp', staff: 'Staff', 'gym-challenge': 'Gym Challenge stamp', '30th-anniversary': '30th stamp'};
 const FOILS = {pokeball: 'Poké Ball', masterball: 'Master Ball', cosmos: 'Cosmos', galaxy: 'Galaxy'};
-const NICE = {gamestop: 'GameStop', 'eb-games': 'EB Games', 'trick-or-trade': 'Trick or Trade', 'jimmy-ballard': 'Jimmy Ballard', 'regional-championships': 'Regional Championships', 'national-championships': 'National Championships', 'world-championships': 'World Championships', 'pokemon-center': 'Pokémon Center', prerelease: 'Prerelease', 'cracked-ice': 'Cracked ice'};
+const NICE = {gamestop: 'GameStop', 'eb-games': 'EB Games', 'trick-or-trade': 'Trick or Trade', 'jimmy-ballard': 'Jimmy Ballard', 'regional-championships': 'Regional Championships', 'national-championships': 'National Championships', 'world-championships': 'World Championships', 'pokemon-center': 'Pokémon Center', prerelease: 'Prerelease', 'cracked-ice': 'Cracked ice', '1999-2000-copyright': '1999–2000 copyright', shadowless: 'Shadowless'};
+const SHORTV = {'1999–2000 copyright': '©99–00', 'Set-logo stamp': 'stamp', 'Gym Challenge stamp': 'GC stamp'};
 const nice = s => { s = String(s); if (NICE[s]) return NICE[s]; s = s.replace(/-/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 /* EX, GX, V and similar cards are always holo, even when the database only lists a "normal" version */
 const ULTRA_NAME = /(\s(ex|EX|GX|V|VMAX|VSTAR|V-UNION|LV\.X|BREAK|LEGEND|Prime)|-EX|-GX|\s[☆★◇])$|^(M |Mega |Radiant |Shining )/;
@@ -950,10 +951,12 @@ function vInfo(v, has1st) {
   if (v.fo) lab = (FOILS[v.fo] || nice(v.fo)) + (v.ty === 'reverse' ? ' reverse' : ' holo');
   const first = v.st.includes('1st-edition'), pre = first ? ['1st Edition'] : has1st && !v.st.length ? ['Unlimited'] : [];
   const post = v.st.filter(s => s !== '1st-edition').map(s => STAMPS[s] || nice(s)); if (v.sub) post.push(nice(v.sub));
+  // the database sometimes repeats "Unlimited" or "1st Edition" as a subtype; say it once
+  for (let i = post.length - 1; i >= 0; i--) if (/^(unlimited|1st edition)$/i.test(post[i])) post.splice(i, 1);
   const label = pre.concat(lab).join(' ') + (post.length ? ' · ' + post.join(', ') : ''), slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   let short = {normal: '', holo: 'Holo', reverse: 'Rev'}[v.ty]; if (v.fo && v.ty === 'reverse') short = FOILS[v.fo] || nice(v.fo);
   if (first) short = ('1st ' + short).trim(); else if (pre[0] === 'Unlimited') short = ('Unl ' + short).trim();
-  if (post.length) short = (short + ' ' + (post[0].length < 12 ? post[0] : 'stamp')).trim();
+  if (post.length) short = (short + ' ' + (SHORTV[post[0]] || (post[0].length < 12 ? post[0] : 'stamp'))).trim();
   return {label, slug, short, first, special: !!(v.fo || v.sub || post.length)};
 }
 function expandVersions(c, d) {
