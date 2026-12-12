@@ -181,6 +181,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 <style>
 .pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:2px 0 10px;scrollbar-width:none}
 .pages::-webkit-scrollbar{display:none}
+@media(min-width:1000px){main{max-width:1180px}.pages>.page{flex:0 0 calc(50% - 7px);scroll-snap-align:start}}
 .page{flex:0 0 100%;scroll-snap-align:center;position:relative;background:linear-gradient(180deg,#1b1628,#120e1c);border-radius:18px;padding:12px 12px 10px 30px;border:1px solid rgb(var(--w) / 0.063);box-shadow:0 20px 50px #000c,inset 0 1px 0 rgb(var(--w) / 0.071)}
 .page::before{content:"";position:absolute;left:9px;top:14%;bottom:14%;width:12px;background:radial-gradient(circle at 6px 6px,#05040a 4.5px,rgb(var(--w) / 0.110) 5.5px,#0000 6.5px) 0 0/12px calc((100% - 12px)/2) repeat-y}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -856,6 +857,8 @@ function closeSheet(fromPop) {
   const sh = $('#sh'); sh.style.transform = ''; sh.style.transition = ''; $('#sheet').style.background = '';
   if (!fromPop && history.state && history.state.sheet) { skipPop = true; try { history.back(); } catch (e) { skipPop = false; } }
 }
+document.addEventListener('pointermove', e => { const h = e.target.closest && e.target.closest('.holo'); if (!h) return; const r = h.getBoundingClientRect(); h.style.setProperty('--hx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); h.style.setProperty('--hy', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }, {passive: true});
+document.addEventListener('pointerleave', e => { const h = e.target.closest && e.target.closest('.holo'); if (h) { h.style.removeProperty('--hx'); h.style.removeProperty('--hy'); } }, true);
 addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (sheetOpen) closeSheet(true); });
 /* swipe down anywhere on the sheet (when it's scrolled to the top) to close; swipe sideways on the card to move between cards */
 {
@@ -1706,7 +1709,9 @@ function listMenu(id) {
 function newList() { ask('Name your new hit list', 'Hit list ' + new Date().toLocaleDateString(), 'Create', v => { const l = {id: uid(), name: v, kind: 'list', cards: []}; S.lists.push(l); pick(l.id); show('search'); toast(`Created ${v}. Search to add cards.`); }); }
 function renderHome() {
   renderHeader();
-  const all = S.lists.flatMap(l => l.cards), n = all.length, got = all.filter(c => c.got).length;
+  // the same card in two lists counts once (and counts as got if either has it)
+  const byK = new Map(); for (const c of S.lists.flatMap(l => l.cards)) { const x = byK.get(c.k); if (!x || (c.got && !x.got)) byK.set(c.k, c); }
+  const all = [...byK.values()], n = all.length, got = all.filter(c => c.got).length;
   const hr = new Date().getHours();
   $('#hHi').textContent = (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + ' · your collection';
   $('#hBig').innerHTML = `${(n - got).toLocaleString()}<small>cards to find</small>`;
