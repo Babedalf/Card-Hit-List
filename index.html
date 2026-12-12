@@ -741,8 +741,8 @@ function paintPrice(c, st) {
   $('#cMan').onchange = e => { const v = parseFloat(e.target.value); c.manual = v > 0 ? Math.round(v * 100) / 100 : null; save(); paintPrice(c); };
   const rf = $('#cRef'); if (rf) rf.onclick = () => { paintPrice(c, 'loading'); const keep = c.price; c.price = null; fetchPrice(c).then(() => { save(); paintPrice(c); toast('Price updated'); }).catch(() => { c.price = keep; paintPrice(c, 'fail'); }); };
 }
-function addToOther(c) {
-  const from = cur(), others = S.lists.filter(l => l !== from);
+function addToOther(c, all) {
+  const from = all ? null : cur(), others = S.lists.filter(l => l !== from);
   openSheet(`<h3 style="margin-bottom:4px">Add ${esc(c.name)} to…</h3><p class="meta" style="margin-bottom:12px">${esc(c.setName)} · #${esc(c.num)}${c.v ? ' · ' + esc(c.v) : ''}</p>${others.map(l => { const has = l.cards.some(x => x.k === c.k); return `<button class="lcard" data-to="${esc(l.id)}" ${has ? 'disabled style="opacity:.5"' : ''}>${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${has ? 'Already in this list' : l.cards.length + ' cards'}</small></div></button>`; }).join('')}<button class="btn alt" id="toNew" style="width:100%">New list with this card</button>`);
   const put = l => { l.cards.push({...c, got: false, gotAt: null, gotTs: null, paid: null, note: c.note || ''}); save(); renderAll(); closeSheet(); toast(`Added to ${l.name}`, () => { l.cards = l.cards.filter(x => !(x.k === c.k && !x.got)); save(); renderAll(); }); };
   $('#sh').onclick = e => { const b = e.target.closest('[data-to]'); if (b && !b.disabled) put(S.lists.find(l => l.id === b.dataset.to)); if (e.target.closest('#toNew')) ask('Name the new list', 'Hit list ' + new Date().toLocaleDateString(), 'Create', v => { const l = {id: uid(), name: v, kind: 'list', cards: []}; S.lists.push(l); put(l); }); };
@@ -816,9 +816,89 @@ function paintScan(img, p) {
     <form class="srow" id="scanFix" style="margin:0 0 12px"><input class="in" id="scanQ" value="${esc(label)}" placeholder="Name and number, e.g. Gengar 94/165" autocomplete="off" style="flex:1"><button class="btn alt">Match</button></form>
     ${m.length ? `<p class="count" style="margin:4px 2px 8px">In your lists</p>${m.map((h, i) => { const c = h.cards[0], im = c.photo || c.img; return `<div class="mrow ${i === 0 && h.s >= 9 ? 'best' : ''}" ${h.cards.length === 1 ? `data-sl="${esc(h.l.id)}" data-sk="${esc(c.k)}" role="button" tabindex="0"` : ''}><div class="th">${im ? `<img src="${esc(im)}" alt="" onerror="this.remove()">` : ''}</div><div class="tx"><b>${esc(c.name)}</b><small>${esc(c.setName)} · #${esc(c.num)} · ${esc(SHORT[c.lang] || c.lang)}</small><small>in ${esc(h.l.name)}</small>${h.cards.length > 1 ? `<div class="vchips">${h.cards.map(x => `<button class="${x.got ? 'got' : ''}" data-sl="${esc(h.l.id)}" data-sk="${esc(x.k)}">${x.got ? '✓ ' : ''}${esc(x.vs || x.v || 'Normal')}</button>`).join('')}</div>` : c.got ? '<div class="vchips"><button class="got" disabled>✓ Got</button></div>' : ''}</div></div>`; }).join('')}` : `<p class="msg">${label ? 'Not in any of your lists.' : ''}</p>`}
     <button class="btn ${m.length ? 'alt' : ''}" id="scanAll" style="width:100%;margin-top:4px" ${p.names.length ? '' : 'disabled'}>${p.names.length ? `Search all ${esc(p.names[0])} cards` : 'Type a Pokémon name to search everything'}</button>`;
-  $('#scanFix').onsubmit = e => { e.preventDefault(); $('#scanQ').blur(); paintScan(img, parseScan($('#scanQ').value)); };
+  $('#scanFix').onsubmit = e => { e.preventDefault(); $('#scanQ').blur(); resolveScan(img, parseScan($('#scanQ').value), $('#scanQ').value); };
   $('#scanAll').onclick = () => { scanNum = {nums: p.nums.map(x => x.n), codes: p.codes}; closeSheet(); show('search'); $('#sQ').value = p.names[0]; search(p.names[0], true); };
   $('#sh').onclick = e => { const b = e.target.closest('[data-sk]'); if (!b || b.disabled) return; const lid = b.dataset.sl, k = b.dataset.sk; pick(lid); show('binder'); openCard(k); };
+}
+/* find the exact printing in the full card database, not just in your lists */
+async function apiCards(lang, q) {
+  const r = await fetch(API + lang + '/cards?' + q); if (!r.ok) throw new Error(r.status);
+  const d = await r.json(); return Array.isArray(d) ? d : [];
+}
+async function findExact(p, text) {
+  const n = p.nums[0], code = p.codes[0], name = p.names[0], low = (text || '').toLowerCase();
+  if (!name && !n && !code) return [];
+  const want = code ? code : n ? String(n.n) : '';
+  const tries = [];
+  if (name) tries.push(['en', `name=${encodeURIComponent(name)}${want ? '&localId=' + encodeURIComponent(want) : ''}`]);
+  if (name && want) tries.push(['en', `name=${encodeURIComponent(name)}`]);
+  if (!name && want) tries.push(['en', `localId=${encodeURIComponent(want)}`]);
+  let found = [];
+  for (const [g, q] of tries) { found = await apiCards(g, q); if (found.length) break; }
+  const score = (b, g) => {
+    const sid = setOf(b.id), s3 = SETS[sid] || [], id = String(b.localId).toUpperCase(); let s = 0;
+    if (code && (id === code || id.replace(/^([A-Z]+)0*/, '$1') === code.replace(/^([A-Z]+)0*/, '$1'))) s += 8;
+    if (n && numKey(b.localId) === n.n && /^\d+$/.test(id)) { s += 5; if (s3[2] && s3[2] === n.tot) s += 4; }
+    if (b.name && low.includes(b.name.toLowerCase())) s += 2;
+    return {k: g + ':' + b.id, id: b.id, lang: g, name: b.name, num: b.localId, set: sid, setName: s3[1] || sid, date: s3[0] || '', tot: s3[2] || null, img: b.image ? b.image + '/low.webp' : '', s};
+  };
+  let c = found.map(b => score(b, 'en'));
+  // nothing with the right set size in English: it may be a Japanese card, so try Japanese too
+  if (name && n && !c.some(x => x.s >= 9)) {
+    const r = DEX.find(x => x[0] === name);
+    if (r && r[1]) try { const ja = await apiCards('ja', `name=${encodeURIComponent(r[1])}`); c = c.concat(ja.map(b => score(b, 'ja'))); } catch (e) {}
+  }
+  c = c.filter(x => x.s >= (want ? 5 : 0));
+  return sortCards(c).sort((a, b) => b.s - a.s).slice(0, 12);
+}
+function inLists(c) { const out = []; for (const l of S.lists) for (const x of l.cards) if (x.k === c.k || x.base === c.k) out.push({l, x}); return out; }
+function openPreview(c, alts, sure) {
+  const i = alts.indexOf(c), prev = alts[i - 1], next = alts[i + 1], own = inLists(c);
+  const big = c.img ? c.img.replace('/low.webp', '/high.webp') : '';
+  openSheet(`<div class="stage">
+      <button class="ib" id="cPrev" aria-label="Previous match" ${prev ? '' : 'disabled'}>${IC.left}</button>
+      <div class="holo" id="holo"><div class="ph">${esc(c.name)}</div>${big ? `<img src="${esc(big)}" data-low="${esc(c.img)}" alt="" style="position:relative" onerror="if(this.dataset.low&&this.src!==this.dataset.low){this.src=this.dataset.low}else{this.remove()}">` : ''}</div>
+      <button class="ib" id="cNext" aria-label="Next match" ${next ? '' : 'disabled'}>${IC.right}</button>
+    </div>
+    <h3>${esc(c.name)}</h3>
+    <div class="pills2"><span class="pill">${esc(LANGS[c.lang] || c.lang)}</span>${sure && i === 0 || alts.length === 1 ? '<span class="pill h">Exact match</span>' : `<span class="pill">Match ${i + 1} of ${alts.length}</span>`}</div>
+    <div class="meta">${esc(c.setName)} · #${esc(c.num)}${c.tot ? '/' + esc(c.tot) : ''}${c.date ? ' · ' + esc(c.date.slice(0, 4)) : ''}</div>
+    <div id="cPrice"></div>
+    ${own.length ? `<p class="count" style="margin:4px 2px 8px">Already in your lists</p>${own.map(({l, x}) => `<button class="mrow" data-sl="${esc(l.id)}" data-sk="${esc(x.k)}"><div class="tx"><b>${esc(l.name)}</b><small>${esc(x.v || 'Card')} · ${x.got ? '✓ got it' : 'still need'}</small></div>${IC.right}</button>`).join('')}` : ''}
+    <button class="btn" id="pvAdd" style="width:100%;margin-top:6px">${own.length ? 'Add to another list…' : 'Add to a list…'}</button>
+    ${alts.length > 1 ? `<button class="btn alt" id="pvAll" style="width:100%;margin-top:8px">Not it? See ${alts.length > 2 ? 'all ' + alts.length + ' matches' : 'the other match'}</button>` : ''}
+    <button class="btn alt" id="pvAgain" style="width:100%;margin-top:8px">Scan another card</button>`);
+  holoFx();
+  paintPrice(c, c.price ? 'idle' : 'loading');
+  if (!c.price) fetchPrice(c).then(() => { if ($('#cPrice') && sheetOpen) paintPrice(c); }).catch(() => { if ($('#cPrice')) paintPrice(c, 'fail'); });
+  if (prev) $('#cPrev').onclick = () => openPreview(prev, alts, sure);
+  if (next) $('#cNext').onclick = () => openPreview(next, alts, sure);
+  $('#pvAdd').onclick = () => addToOther(c, true);
+  if ($('#pvAll')) $('#pvAll').onclick = () => showMatches(alts);
+  $('#pvAgain').onclick = () => $('#camIn').click();
+  $('#sh').onclick = e => { const b = e.target.closest('[data-sk]'); if (b) { pick(b.dataset.sl); show('binder'); openCard(b.dataset.sk); } };
+}
+function showMatches(alts) {
+  openSheet(`<h3 style="margin-bottom:4px">Which one is it?</h3><p class="meta" style="margin-bottom:12px">Closest matches first. Tap one to see its prices.</p>
+    <div class="res-grid">${alts.map((c, i) => `<button class="pk" data-alt="${i}" aria-label="${esc(c.name)}, ${esc(c.setName)} ${esc(c.num)}"><div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="" onerror="this.remove()">` : ''}<span class="vt">${esc(SHORT[c.lang])} · #${esc(c.num)}</span><div class="foot"><span class="tag">${esc(c.setName)}</span></div></button>`).join('')}</div>
+    <button class="btn alt" id="pvAgain" style="width:100%;margin-top:12px">Scan again</button>`);
+  $('#sh').onclick = e => { const b = e.target.closest('[data-alt]'); if (b) openPreview(alts[+b.dataset.alt], alts); };
+  $('#pvAgain').onclick = () => $('#camIn').click();
+}
+async function resolveScan(img, p, text) {
+  const out = $('#scanOut'); if (!out) return;
+  out.innerHTML = `<div class="read">${p.names.slice(0, 1).map(n => `<span class="pill h">${esc(n)}</span>`).join('')}${(p.codes[0] ? ['#' + p.codes[0]] : p.nums.slice(0, 1).map(x => `#${x.n}/${x.tot}`)).map(x => `<span class="pill">${esc(x)}</span>`).join('')}</div><p class="msg">Finding the exact card…</p>`;
+  let alts = [];
+  try { alts = await findExact(p, text); } catch (e) { alts = null; }
+  if (!sheetOpen || !$('#scanOut')) return;
+  if (alts && alts.length) {
+    const [a, b] = alts;
+    if (a.s >= 9 && (!b || a.s - b.s >= 3)) return openPreview(a, alts, true);
+    return showMatches(alts);
+  }
+  paintScan(img, p);
+  const m = $('#scanOut .msg') || null;
+  $('#scanOut').insertAdjacentHTML('afterbegin', `<p class="msg" style="margin-top:0">${alts === null ? "Couldn't reach the card database (no signal?), so here's what's in your lists." : "Couldn't find an exact match. Check the name and number below."}</p>`);
 }
 async function scanFile(file) {
   if (!file) return;
@@ -836,7 +916,7 @@ async function scanFile(file) {
     if (!sheetOpen) return;
     const p = parseScan(full.data.text + '\n' + bottom.data.text);
     $('.pbar').remove(); $('#scanMsg').remove();
-    paintScan(img, p);
+    resolveScan(img, p, full.data.text + '\n' + bottom.data.text);
   } catch (e) {
     msg(navigator.onLine === false && !ocrW ? 'The card reader needs signal the first time. Try again once you have signal, then it works offline.' : "Couldn't read the photo. Try again, or type the name and number below.");
     const pb = $('.pbar'); if (pb) pb.remove();
