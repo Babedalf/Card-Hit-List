@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Pjux0LQkn1jElYVBBchL4GMwcP5HhM0MaXXS+R+U8Pw=' 'sha256-Iovj6VPHagAy9kuwJcAlqe3vYka028ECDEJnlRnCKPU=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' data: https://api.tcgdex.net https://api.frankfurter.dev https://api.anthropic.com https://cdn.jsdelivr.net https://assets.tcgdex.net https://images.pokemontcg.io; img-src 'self' data: blob: https://assets.tcgdex.net https://images.pokemontcg.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Pjux0LQkn1jElYVBBchL4GMwcP5HhM0MaXXS+R+U8Pw=' 'sha256-QhmbyJpdUTGJ2blR/vMb/hrJzIplhr7it2GGJFKDG/U=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' data: https://api.tcgdex.net https://api.frankfurter.dev https://api.anthropic.com https://cdn.jsdelivr.net https://assets.tcgdex.net https://images.pokemontcg.io; img-src 'self' data: blob: https://assets.tcgdex.net https://images.pokemontcg.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1031,7 +1031,7 @@ function openCard(k) {
     </div>
     <h3>${esc(c.name)}</h3>
     <div class="pills2">${c.v ? `<span class="pill h">${esc(c.v)}</span>` : ''}${c.cameo ? '<span class="pill">Cameo</span>' : ''}<span class="pill">${esc(LANGS[c.lang] || c.lang)}</span></div>
-    <div class="meta">${esc(c.setName)} · #${esc(c.num)}${c.date ? ' · ' + esc(c.date) : ''}${c.got && c.gotAt ? ' · got ' + esc(c.gotAt) : ''}</div>
+    <div class="meta">${esc(c.setName)} · #${esc(c.num)}${c.date ? ' · ' + esc(c.dateApprox ? 'about ' + c.date.slice(0, 4) : c.date) : ''}${c.got && c.gotAt ? ' · got ' + esc(c.gotAt) : ''}</div>
     <div class="mainact"><button class="btn ${c.got ? 'alt' : 'gotb'}" id="cGot">${c.got ? '✓ Got it · tap to undo' : '✓ Got it'}</button><button class="btn red" id="cDel" aria-label="Remove from list" style="padding:0">${IC.trash}</button></div>
     ${c.got ? `<div class="row" style="margin-top:8px"><label for="cPaid" class="msg" style="margin:0;flex:none">What you paid</label><input class="in" id="cPaid" type="number" step="0.01" inputmode="decimal" placeholder="$0.00" value="${c.paid != null ? esc(c.paid) : ''}" style="flex:1"></div>` : ''}
     ${c.got ? `<div class="det"><label class="lab">Condition</label><div class="seg cond" style="--n:6" id="cCond">${['NM', 'LP', 'MP', 'HP', 'DMG', 'Graded'].map(k => `<button data-v="${k}" class="${(c.cond || '') === k ? 'on need' : ''}">${k}</button>`).join('')}</div>
@@ -1238,11 +1238,11 @@ function expandVersions(c, d) {
   }
   return out.sort((a, b) => b.v1 - a.v1); // 1st Edition first, as collectors file them
 }
-// hand-checked cameos for a binder's Pokémon, in the binder's languages; one pocket per card when it keeps one version
-async function bakedCameos(made) {
+// hand-checked cards the card database lacks (and cameos, when wanted) for a binder's Pokémon, in the binder's languages; one pocket per card when it keeps one version
+async function bakedExtras(made, cameos) {
   if (!made || !made.mons || !made.mons.some(m => BAKED.includes(m))) return [];
   const ST = await getBaked();
-  let cam = made.mons.flatMap(m => (ST[m] || []).filter(c => c.cameo && (made.lang === 'both' || c.lang === made.lang)));
+  let cam = made.mons.flatMap(m => (ST[m] || []).filter(c => (c.cameo ? cameos : !c.id && (made.tag || !/&|＆/.test(c.name))) && (made.lang === 'both' || c.lang === made.lang)));
   if (made.vers === 'one') { const b = new Set(); cam = cam.filter(c => !b.has(c.base) && b.add(c.base)).map(c => ({...c, k: c.base, base: undefined, v: undefined, vs: undefined, vt: undefined})); }
   return cam;
 }
@@ -1284,7 +1284,7 @@ async function buildBinder(st) {
     if (run.stop) return;
     cards = out;
   }
-  if (st.cameo && st.lang !== 'ja') { const have = new Set(cards.map(c => c.k)); cards.push(...(await bakedCameos(st)).filter(c => !have.has(c.k))); }
+  { const have = new Set(cards.map(c => c.k)); cards.push(...(await bakedExtras(st, st.cameo && st.lang !== 'ja')).filter(c => !have.has(c.k))); }
   building = null;
   if (!cards.length) { openSheet(`<h3>No cards found</h3><p class="msg">The card database didn't return any ${esc(st.mons.join(', '))} cards for those options.</p><button class="btn" id="bbOk" style="width:100%">OK</button>`); $('#bbOk').onclick = closeSheet; return; }
   const l = {id: uid(), name: st.name, kind: 'binder', cards: sortCards(cards.map(c => ({...c, got: false, note: ''}))), made: {mons: st.mons, lang: st.lang, vers: st.vers, tag: st.tag, cameo: st.cameo}};
@@ -2007,16 +2007,16 @@ function pagesSheet(l) {
 }
 function listMenu(id) {
   const l = S.lists.find(x => x.id === id);
-  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmPages">Binder pages: ${[4, 9, 12].includes(l.layout) ? l.layout : 9} pockets${l.breaks ? ' · new page per set' : ''}</button><button class="btn alt" id="lmUp">Move up</button><button class="btn alt" id="lmDn">Move down</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button>${l.made && l.made.mons && l.made.mons.some(m => BAKED.includes(m)) ? '<button class="btn alt" id="lmCam">Add missing cameos</button>' : ''}<button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
+  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmPages">Binder pages: ${[4, 9, 12].includes(l.layout) ? l.layout : 9} pockets${l.breaks ? ' · new page per set' : ''}</button><button class="btn alt" id="lmUp">Move up</button><button class="btn alt" id="lmDn">Move down</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button>${l.made && l.made.mons && l.made.mons.some(m => BAKED.includes(m)) ? '<button class="btn alt" id="lmCam">Add missing cards and cameos</button>' : ''}<button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
   $('#sh').onclick = null;
   $('#lmNo').onclick = closeSheet;
   $('#lmKind').onclick = () => { l.kind = l.kind === 'binder' ? 'list' : 'binder'; save(); closeSheet(); renderAll(); toast(`${l.name} moved to ${l.kind === 'binder' ? 'Binders' : 'Hit lists'}`); };
   $('#lmShare').onclick = () => shareSheet(l);
   const cb = $('#lmCam'); if (cb) cb.onclick = async () => {
-    const add = (await bakedCameos(l.made)).filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''}));
-    if (!add.length) { closeSheet(); return toast('No new cameos to add'); }
+    const add = (await bakedExtras(l.made, true)).filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''}));
+    if (!add.length) { closeSheet(); return toast('Nothing new to add'); }
     l.cards = sortCards(l.cards.concat(add)); l.made.cameo = true; save(); closeSheet(); renderAll();
-    toast(`Added ${add.length} cameo${add.length > 1 ? 's' : ''} to ${l.name}`, () => { const ks = new Set(add.map(c => c.k)); l.cards = l.cards.filter(c => !ks.has(c.k)); save(); renderAll(); });
+    toast(`Added ${add.length} card${add.length > 1 ? 's' : ''} to ${l.name}`, () => { const ks = new Set(add.map(c => c.k)); l.cards = l.cards.filter(c => !ks.has(c.k)); save(); renderAll(); });
   };
   $('#lmPages').onclick = () => pagesSheet(l);
   // a tap alternative to hold-and-drag: moves past the next list of the same kind (binders and hit lists are shown apart)
