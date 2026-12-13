@@ -485,20 +485,26 @@ const IC = {
 };
 
 let S;
-function load(alt) {
+/* Returns the save time of the copy it loaded (0 for a fresh start); a database copy read later wins only if it is newer. */
+function load(alt, force) {
   let ls = null; try { ls = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   const ok = x => x && Array.isArray(x.lists) && x.lists.length;
-  S = ok(alt) && (!ok(ls) || (alt.changedAt || 0) > (ls.changedAt || 0)) ? alt : ls;
+  // a "lite" quick copy has no photos, so the database copy wins a tie
+  const lsAt = ok(ls) ? (ls.changedAt || 0) - (ls.lite ? 0.5 : 0) : -1;
+  S = force || (ok(alt) && (alt.changedAt || 0) > lsAt) ? alt : ls;
+  const at = ok(S) ? (S === ls ? lsAt : S.changedAt || 0) : 0;
+  if (S) delete S.lite;
   if (!S || !Array.isArray(S.lists) || !S.lists.length) {
-    // a new phone starts with one empty hit list and nothing else
+    // a new phone starts with one empty hit list and nothing else; not saved yet, so it can never look newer than real saved lists
     S = {lists: [{id: uid(), name: 'My hit list', kind: 'list', cards: []}], cur: null, langs: ['en','ja','zh-cn']};
-    S.cur = S.lists[0].id; save();
+    S.cur = S.lists[0].id;
   }
   if (!S.langs) S.langs = ['en','ja','zh-cn'];
   if (!S.pct) S.pct = {NM: 100, LP: 85, MP: 65, HP: 45, DMG: 30};
   if (S.cap == null) S.cap = 100;
   // flags from the old built-in binders; nothing is added from them any more
   if ('seedGengar' in S || 'seeds' in S) { delete S.seedGengar; delete S.seeds; save(); }
+  return at;
 }
 /* TCG Pocket cards are digital only; take out any that were added from search before they were filtered */
 function dropPocket() {
@@ -518,28 +524,55 @@ function applyTheme() {
 darkMQ.addEventListener && darkMQ.addEventListener('change', applyTheme);
 /* Lists are saved twice: the browser's small quick store (about 5 MB) and its database (IndexedDB), which has far more
    room. At startup whichever copy is newer wins, so a full quick store never loses anything. */
-let idbP = null, idbT = null, lsFull = false;
+let idbP = null, idbT = null, lsFull = false, idbReady = false; // idbReady: the database copy has been read, so writing it can't overwrite newer lists
 const idb = () => idbP || (idbP = new Promise((res, rej) => { const r = indexedDB.open('hitlist', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 const idbGet = k => idb().then(db => new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }));
 const idbPut = (k, v) => idb().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }));
 function save() {
   S.changedAt = Date.now();
-  let ok = true; try { localStorage.setItem(KEY, JSON.stringify(S)); lsFull = false; } catch (e) { ok = false; lsFull = true; }
+  let ok = true; try { localStorage.setItem(KEY, JSON.stringify(S)); lsFull = false; } catch (e) {
+    ok = false; lsFull = true;
+    // quick store full (usually card photos): keep a copy without photos there so it never goes stale; the database has the full one
+    try { localStorage.setItem(KEY, JSON.stringify({...S, lite: 1, lists: S.lists.map(l => ({...l, cards: l.cards.map(c => c.photo ? {...c, photo: undefined} : c)}))})); } catch (er) {}
+  }
   clearTimeout(idbT); idbT = setTimeout(flushIdb, ok ? 600 : 0);
 }
 function flushIdb() {
   clearTimeout(idbT); idbT = null;
+  if (!idbReady) return;
   if (!window.indexedDB) { if (lsFull) toast('Could not save. Storage may be full.'); return; }
   idbPut('state', S).catch(() => { if (lsFull) toast('Could not save. Storage may be full.'); });
 }
 // ask the browser to keep the lists; skipped on Firefox, where this shows a permission prompt
 try { if (navigator.storage && navigator.storage.persist && !/firefox|fxios/i.test(navigator.userAgent)) navigator.storage.persist(); } catch (e) {}
+/* Cards from backups and share links are untrusted: force every field the app reads to its expected type,
+   allow pictures only from the card database hosts, and drop anything else that could end up in the page. */
+const IMG_OK = /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io)\/[^'"()\\\s<>]*$/, PHOTO_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), num = x => x == null || x === '' ? null : Number.isFinite(+x) ? +x : null;
+function cleanPrices(p) {
+  if (!p || typeof p !== 'object') return undefined;
+  const nums = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => k !== '__proto__' && Number.isFinite(v) && v > 0));
+  return {...p, usd: nums(p.usd), lo: nums(p.lo), eur: Number.isFinite(p.eur) && p.eur > 0 ? p.eur : null, own: !!p.own, plain: !!p.plain, at: String(p.at || '')};
+}
+function cleanCard(c) {
+  const o = {...c};
+  for (const f of ['k', 'name', 'id', 'set', 'setName', 'num', 'date', 'note', 'v', 'vs', 'vt', 'vr', 'base', 'cond']) if (o[f] != null) o[f] = String(o[f]);
+  o.lang = own(LANGS, o.lang) ? o.lang : 'en';
+  o.img = typeof o.img === 'string' && IMG_OK.test(o.img) ? o.img : '';
+  if (o.photo != null && !(typeof o.photo === 'string' && PHOTO_OK.test(o.photo))) delete o.photo;
+  o.got = !!o.got; for (const f of ['trade', 'pri', 'cameo', 'v1']) if (f in o) o[f] = !!o[f];
+  if ('qty' in o) o.qty = Math.min(999, Math.max(1, parseInt(o.qty) || 1));
+  for (const f of ['paid', 'p0', 'manual', 'avail']) if (f in o) o[f] = num(o[f]);
+  if ('price' in o) o.price = cleanPrices(o.price);
+  return o;
+}
 function cleanBackup(d) {
   if (!d || !Array.isArray(d.lists) || !d.lists.length) throw new Error('bad');
-  d.lists = d.lists.filter(l => l && typeof l === 'object').map(l => ({...l, id: String(l.id || uid()), name: String(l.name || 'Untitled list'), kind: l.kind === 'binder' ? 'binder' : 'list', cards: (Array.isArray(l.cards) ? l.cards : []).filter(c => c && c.k && c.name)}));
+  d.lists = d.lists.filter(l => l && typeof l === 'object').map(l => ({...l, id: String(l.id || uid()), name: String(l.name || 'Untitled list'), kind: l.kind === 'binder' ? 'binder' : 'list', cards: (Array.isArray(l.cards) ? l.cards : []).filter(c => c && c.k && c.name).map(cleanCard)}));
   if (!d.lists.length) throw new Error('bad');
   if (!d.lists.some(l => l.id === d.cur)) d.cur = d.lists[0].id;
   if (!d.pct) d.pct = {NM: 100, LP: 85, MP: 65, HP: 45, DMG: 30}; if (d.cap == null) d.cap = 100; if (!Array.isArray(d.langs)) d.langs = ['en','ja','zh-cn'];
+  d.ai = d.ai && typeof d.ai.model === 'string' ? {model: d.ai.model} : undefined; // never take an API key from a file
   return d;
 }
 function backupText() { const c = {...S}; if (c.ai) c.ai = {model: c.ai.model}; return JSON.stringify(c); }
@@ -578,7 +611,7 @@ function market(c) {
   if (c.manual > 0) return {v: +c.manual, cur: '$', src: 'your own price'};
   const p = c.price; if (!p) return null;
   const vs = p.usd || {}, keys = Object.keys(vs);
-  let key = c.vr && vs[c.vr] != null ? c.vr : null;
+  let key = c.vr && own(vs, c.vr) && vs[c.vr] != null ? c.vr : null;
   if (key == null && c.vt) {
     const has = (k, s) => k.toLowerCase().includes(s);
     let cand = keys.filter(k => c.v1 ? has(k, '1st') : !has(k, '1st'));
@@ -597,7 +630,7 @@ const FX_FALLBACK = 1.12;
 const fxRate = () => (S && S.fx && S.fx.rate > 0.5 && S.fx.rate < 2 ? S.fx.rate : FX_FALLBACK);
 async function refreshFx() {
   if (S.fx && Date.now() - (S.fx.ts || 0) < 864e5) return;
-  try { const r = await tfetch('https://api.frankfurter.app/latest?from=EUR&to=USD'); if (!r.ok) return; const d = await r.json(); const x = d && d.rates && d.rates.USD; if (x > 0.5 && x < 2) { S.fx = {rate: x, date: d.date || '', ts: Date.now()}; save(); renderAll(); } } catch (e) {}
+  try { const r = await tfetch('https://api.frankfurter.dev/v1/latest?from=EUR&to=USD'); if (!r.ok) return; const d = await r.json(); const x = d && d.rates && d.rates.USD; if (x > 0.5 && x < 2) { S.fx = {rate: x, date: d.date || '', ts: Date.now()}; save(); renderAll(); } } catch (e) {}
 }
 const money = (cur, v) => cur + (v < 20 ? v.toFixed(2) : Math.round(v).toLocaleString());
 const maxFor = (m, cond) => m.v * (S.cap / 100) * ((S.pct[cond] ?? 100) / 100);
@@ -813,7 +846,7 @@ function rowc(c) {
     <div class="th">${img ? `<img loading="lazy" src="${esc(img)}" alt="" onerror="this.remove()">` : ''}</div>
     <div class="tx"><b>${esc(c.name)}</b><small>${esc(c.setName)} · #${esc(c.num)} · ${esc((c.date || '').slice(0, 4))}</small>
       <div class="pills">${c.pri && !c.got ? '<span class="pill g">★ Chase</span>' : ''}${c.got && c.qty > 1 ? `<span class="pill">×${c.qty}</span>` : ''}${c.got && c.cond ? `<span class="pill">${esc(c.cond === 'Graded' ? (c.grade || 'Graded') : c.cond)}</span>` : ''}${c.trade ? '<span class="pill">Trade</span>' : ''}<span class="pill">${esc(SHORT[c.lang] || c.lang)}</span>${c.v ? `<span class="pill h">${esc(c.vs || c.v)}</span>` : ''}${c.cameo ? '<span class="pill">Cameo</span>' : ''}${pr ? `<span class="pill g">≤${esc(pr)} NM</span>` : ''}${pchg(c) ? `<span class="pill ${pchg(c) > 0 ? 'up' : 'dn'}">${pchg(c) > 0 ? '↑' : '↓'} ${Math.round(Math.abs(pchg(c)) / c.p0 * 100)}% since added</span>` : ''}</div></div>
-    <button class="ck ${c.got ? 'on' : ''}" data-ck="${esc(c.k)}" aria-label="${c.got ? 'Got it. Tap to mark as needed' : 'Check off'}" aria-pressed="${c.got}">${IC.check}</button></div>`;
+    <button class="ck ${c.got ? 'on' : ''}" data-ck="${esc(c.k)}" aria-label="${c.got ? 'Got it. Tap to mark as needed' : 'Check off'}" aria-pressed="${!!c.got}">${IC.check}</button></div>`;
 }
 const pageStep = pg => (pg.firstElementChild ? pg.firstElementChild.offsetWidth : pg.clientWidth) + 14;
 function go(d) { const pg = $('#pg'); if (!pg) return; const max = pg.children.length - 1; bPage = Math.max(0, Math.min(max, bPage + d)); pg.scrollTo({left: bPage * pageStep(pg), behavior: 'smooth'}); const s = $('#pgSel'); if (s) s.value = bPage; }
@@ -942,7 +975,7 @@ function openCard(k) {
     ${c.got ? `<div class="row" style="margin-top:8px"><label for="cPaid" class="msg" style="margin:0;flex:none">What you paid</label><input class="in" id="cPaid" type="number" step="0.01" inputmode="decimal" placeholder="$0.00" value="${c.paid != null ? esc(c.paid) : ''}" style="flex:1"></div>` : ''}
     ${c.got ? `<div class="det"><label class="lab">Condition</label><div class="seg cond" style="--n:6" id="cCond">${['NM', 'LP', 'MP', 'HP', 'DMG', 'Graded'].map(k => `<button data-v="${k}" class="${(c.cond || '') === k ? 'on need' : ''}">${k}</button>`).join('')}</div>
       ${c.cond === 'Graded' ? `<input class="in" id="cGrade" value="${esc(c.grade || '')}" placeholder="Grade, e.g. PSA 10" style="margin-top:8px">` : ''}
-      <div class="row" style="margin-top:10px;justify-content:space-between"><span class="msg" style="margin:0">How many you have</span><div class="qty"><button id="cQm" aria-label="One fewer">−</button><b id="cQ">${c.qty || 1}</b><button id="cQp" aria-label="One more">+</button></div></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between"><span class="msg" style="margin:0">How many you have</span><div class="qty"><button id="cQm" aria-label="One fewer">−</button><b id="cQ">${esc(c.qty || 1)}</b><button id="cQp" aria-label="One more">+</button></div></div>
       <button class="tog ${c.trade ? 'on' : ''}" id="cTrade" style="margin-top:10px"><span><b>Up for trade</b><small>Shows under the For trade filter and in your spreadsheet</small></span><i></i></button></div>`
     : `<button class="tog ${c.pri ? 'on' : ''}" id="cPri" style="margin-top:10px"><span><b>★ Chase card</b><small>One you really want. Filter by Chase at a show to see these first.</small></span><i></i></button>`}
     <button class="btn alt" id="cAdd" style="width:100%;margin-top:8px">${S.lists.length > 1 ? 'Add to another list…' : 'Copy to a new list…'}</button>
@@ -1675,7 +1708,7 @@ async function shareLink(l, needOnly) {
 async function readShare(data) {
   const raw = unb64u(data.slice(1)), txt = data[0] === 'z' ? await squeeze(raw, true) : new TextDecoder().decode(raw), p = JSON.parse(txt);
   if (!p || !Array.isArray(p.c)) throw new Error('bad');
-  return {name: String(p.n || 'Shared list'), kind: p.b ? 'binder' : 'list', trade: !!p.t, cards: p.c.filter(a => Array.isArray(a) && a[0] && a[3]).map(a => ({k: String(a[0]), id: a[1], lang: a[2], name: a[3], set: a[4], setName: a[5], num: a[6], date: a[7], img: unpackImg(a[8]), v: a[9] || undefined, vs: a[10] || undefined, vt: a[11] || undefined, base: String(a[0]).includes('|') ? String(a[0]).split('|')[0] : undefined, got: !!a[12], note: a[13] ? `${a[13]} available to trade` : ''}))};
+  return {name: String(p.n || 'Shared list'), kind: p.b ? 'binder' : 'list', trade: !!p.t, cards: p.c.filter(a => Array.isArray(a) && a[0] && a[3]).map(a => ({k: String(a[0]), id: a[1], lang: a[2], name: a[3], set: a[4], setName: a[5], num: a[6], date: a[7], img: unpackImg(a[8]), v: a[9] || undefined, vs: a[10] || undefined, vt: a[11] || undefined, base: String(a[0]).includes('|') ? String(a[0]).split('|')[0] : undefined, got: !!a[12], note: a[13] ? `${a[13]} available to trade` : ''})).map(cleanCard)};
 }
 /* trade list: cards marked Up for trade plus extra copies, from every list */
 function tradeCards() {
@@ -2089,9 +2122,13 @@ document.addEventListener('click', async e => { if (!e.target.closest('#hInst') 
 const net = () => { $('#offline').style.display = navigator.onLine === false ? 'block' : 'none'; };
 addEventListener('online', net); addEventListener('offline', net); net();
 (async () => {
-  let alt = null; try { if (window.indexedDB) alt = await Promise.race([idbGet('state'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
-  load(alt); if (S.showList) keepAwake(true); applyTheme(); restoreFilter(); setTimeout(openShared, 0); addEventListener('hashchange', openShared); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
-  if (alt !== S) flushIdb();
+  const SLOW = {}; let alt = null, late = null;
+  try { if (window.indexedDB) { late = idbGet('state').catch(() => null); alt = await Promise.race([late, new Promise(r => setTimeout(() => r(SLOW), 1500))]); } } catch (e) {}
+  const slow = alt === SLOW; if (slow) alt = null;
+  const bootAt = load(alt); if (S.showList) keepAwake(true); applyTheme(); restoreFilter(); setTimeout(openShared, 0); addEventListener('hashchange', openShared); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
+  // the database answered too slowly: once it does, take its copy if newer, and only then allow writes to it
+  if (slow) late.then(d => { idbReady = true; if (d && Array.isArray(d.lists) && d.lists.length && (d.changedAt || 0) > bootAt) { load(d, true); save(); applyTheme(); restoreFilter(); renderAll(); } flushIdb(); });
+  else { idbReady = true; if (alt !== S) flushIdb(); }
 fixOldCards();
 { const n = dropPocket(); if (n) { renderAll(); toast(`Removed ${n} TCG Pocket card${n === 1 ? '' : 's'} (digital only)`); } }
 })();
