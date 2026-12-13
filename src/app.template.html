@@ -488,7 +488,7 @@ const DEX = __DEX__;
 /* a few Pokémon have hand-checked card lists with cameos; they load only when the binder builder needs them */
 const BAKED = ['Gengar', 'Cubone', 'Sableye', 'Mimikyu'];
 let bakedData = null;
-async function getBaked() { if (!bakedData) { try { const r = await tfetch('starters.json', {}, 15000); if (!r.ok) throw 0; bakedData = await r.json(); } catch (e) { return {}; } } return bakedData; }
+async function getBaked() { if (!bakedData) { try { const r = await tfetch('starters.json?v=' + APP_V, {}, 15000); if (!r.ok) throw 0; bakedData = await r.json(); } catch (e) { return {}; } } return bakedData; }
 const POCKET = new Set(__POCKET__);
 /* a few set ids mean different sets in English and Japanese (the Neo sets); Japanese ones are stored as ja:id */
 const setRow = (lang, sid) => (lang !== 'en' && SETS[lang + ':' + sid]) || SETS[sid] || [];
@@ -1209,6 +1209,14 @@ function expandVersions(c, d) {
   }
   return out.sort((a, b) => b.v1 - a.v1); // 1st Edition first, as collectors file them
 }
+// hand-checked cameos for a binder's Pokémon, in the binder's languages; one pocket per card when it keeps one version
+async function bakedCameos(made) {
+  if (!made || !made.mons || !made.mons.some(m => BAKED.includes(m))) return [];
+  const ST = await getBaked();
+  let cam = made.mons.flatMap(m => (ST[m] || []).filter(c => c.cameo && (made.lang === 'both' || c.lang === made.lang)));
+  if (made.vers === 'one') { const b = new Set(); cam = cam.filter(c => !b.has(c.base) && b.add(c.base)).map(c => ({...c, k: c.base, base: undefined, v: undefined, vs: undefined, vt: undefined})); }
+  return cam;
+}
 let building = null;
 async function buildBinder(st) {
   const langs = st.lang === 'both' ? ['en', 'ja'] : [st.lang], run = building = {stop: false};
@@ -1247,11 +1255,7 @@ async function buildBinder(st) {
     if (run.stop) return;
     cards = out;
   }
-  if (st.cameo && st.lang !== 'ja') for (const m of baked) {
-    let cam = ST[m].filter(c => c.cameo);
-    if (st.vers === 'one') { const b = new Set(); cam = cam.filter(c => !b.has(c.base) && b.add(c.base)).map(c => ({...c, k: c.base, base: undefined, v: undefined, vs: undefined, vt: undefined})); }
-    const have = new Set(cards.map(c => c.k)); cards.push(...cam.filter(c => !have.has(c.k)));
-  }
+  if (st.cameo && st.lang !== 'ja') { const have = new Set(cards.map(c => c.k)); cards.push(...(await bakedCameos(st)).filter(c => !have.has(c.k))); }
   building = null;
   if (!cards.length) { openSheet(`<h3>No cards found</h3><p class="msg">The card database didn't return any ${esc(st.mons.join(', '))} cards for those options.</p><button class="btn" id="bbOk" style="width:100%">OK</button>`); $('#bbOk').onclick = closeSheet; return; }
   const l = {id: uid(), name: st.name, kind: 'binder', cards: sortCards(cards.map(c => ({...c, got: false, note: ''}))), made: {mons: st.mons, lang: st.lang, vers: st.vers, tag: st.tag, cameo: st.cameo}};
@@ -1835,7 +1839,7 @@ async function openShared() {
 }
 
 /* ---------- feedback: opens the tester's email app with the details filled in ---------- */
-const APP_V = '2026.12.12', FEEDBACK_TO = 'Jettreed.work@gmail.com';
+const APP_V = '2026.12.13', FEEDBACK_TO = 'Jettreed.work@gmail.com';
 function deviceInfo() {
   const ua = navigator.userAgent, os = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iOS ' + ((ua.match(/OS (\d+[_\d]*)/) || [])[1] || '').replace(/_/g, '.') : /Android/.test(ua) ? 'Android ' + ((ua.match(/Android ([\d.]+)/) || [])[1] || '') : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other';
   const br = /CriOS|Chrome/.test(ua) && !/Edg/.test(ua) ? 'Chrome' : /Edg/.test(ua) ? 'Edge' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'Browser';
@@ -1974,11 +1978,17 @@ function pagesSheet(l) {
 }
 function listMenu(id) {
   const l = S.lists.find(x => x.id === id);
-  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmPages">Binder pages: ${[4, 9, 12].includes(l.layout) ? l.layout : 9} pockets${l.breaks ? ' · new page per set' : ''}</button><button class="btn alt" id="lmUp">Move up</button><button class="btn alt" id="lmDn">Move down</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button><button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
+  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmPages">Binder pages: ${[4, 9, 12].includes(l.layout) ? l.layout : 9} pockets${l.breaks ? ' · new page per set' : ''}</button><button class="btn alt" id="lmUp">Move up</button><button class="btn alt" id="lmDn">Move down</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button>${l.made && l.made.mons && l.made.mons.some(m => BAKED.includes(m)) ? '<button class="btn alt" id="lmCam">Add missing cameos</button>' : ''}<button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
   $('#sh').onclick = null;
   $('#lmNo').onclick = closeSheet;
   $('#lmKind').onclick = () => { l.kind = l.kind === 'binder' ? 'list' : 'binder'; save(); closeSheet(); renderAll(); toast(`${l.name} moved to ${l.kind === 'binder' ? 'Binders' : 'Hit lists'}`); };
   $('#lmShare').onclick = () => shareSheet(l);
+  const cb = $('#lmCam'); if (cb) cb.onclick = async () => {
+    const add = (await bakedCameos(l.made)).filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''}));
+    if (!add.length) { closeSheet(); return toast('No new cameos to add'); }
+    l.cards = sortCards(l.cards.concat(add)); l.made.cameo = true; save(); closeSheet(); renderAll();
+    toast(`Added ${add.length} cameo${add.length > 1 ? 's' : ''} to ${l.name}`, () => { const ks = new Set(add.map(c => c.k)); l.cards = l.cards.filter(c => !ks.has(c.k)); save(); renderAll(); });
+  };
   $('#lmPages').onclick = () => pagesSheet(l);
   // a tap alternative to hold-and-drag: moves past the next list of the same kind (binders and hit lists are shown apart)
   const mv = d => { const same = S.lists.filter(x => x.kind === l.kind), k = same.indexOf(l) + d; if (k < 0 || k >= same.length) return toast(d < 0 ? 'Already first' : 'Already last'); const other = same[k]; S.lists.splice(S.lists.indexOf(l), 1); S.lists.splice(S.lists.indexOf(other) + (d > 0 ? 1 : 0), 0, l); save(); renderAll(); toast(`Moved ${l.name} ${d < 0 ? 'up' : 'down'}`); };
