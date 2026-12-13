@@ -12,6 +12,7 @@ function load(alt, force) {
     S = {lists: [{id: uid(), name: 'My hit list', kind: 'list', cards: []}], cur: null, langs: ['en','ja','zh-cn']};
     S.cur = S.lists[0].id;
   }
+  if (!S.v) S.v = 1; // saved-data format version, for future migrations (backups carry it too)
   if (!S.langs) S.langs = ['en','ja','zh-cn'];
   if (!S.pct) S.pct = {NM: 100, LP: 85, MP: 65, HP: 45, DMG: 30};
   if (S.cap == null) S.cap = 100;
