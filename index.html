@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Pjux0LQkn1jElYVBBchL4GMwcP5HhM0MaXXS+R+U8Pw=' 'sha256-QhmbyJpdUTGJ2blR/vMb/hrJzIplhr7it2GGJFKDG/U=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' data: https://api.tcgdex.net https://api.frankfurter.dev https://api.anthropic.com https://cdn.jsdelivr.net https://assets.tcgdex.net https://images.pokemontcg.io; img-src 'self' data: blob: https://assets.tcgdex.net https://images.pokemontcg.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Pjux0LQkn1jElYVBBchL4GMwcP5HhM0MaXXS+R+U8Pw=' 'sha256-weUjTPr6UonpY3LSjzVIi5ez2S6fhyKjq5ekAzUlnzU=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' data: https://api.tcgdex.net https://api.frankfurter.dev https://api.anthropic.com https://cdn.jsdelivr.net https://assets.tcgdex.net https://images.pokemontcg.io; img-src 'self' data: blob: https://assets.tcgdex.net https://images.pokemontcg.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1246,6 +1246,14 @@ async function bakedExtras(made, cameos) {
   if (made.vers === 'one') { const b = new Set(); cam = cam.filter(c => !b.has(c.base) && b.add(c.base)).map(c => ({...c, k: c.base, base: undefined, v: undefined, vs: undefined, vt: undefined})); }
   return cam;
 }
+// binders made before the builder saved its settings: work them out from the name and cards
+function madeOf(l) {
+  if (l.made) return l.made.mons ? l.made : null;
+  const mons = BAKED.filter(m => { const [en, ja] = dexRow(m) || [m]; return l.name.toLowerCase().includes(m.toLowerCase()) || l.cards.filter(c => c.name.includes(en) || (ja && c.name.includes(ja))).length >= 20; });
+  if (!mons.length) return null;
+  const en = l.cards.some(c => c.lang === 'en'), ja = l.cards.some(c => c.lang !== 'en');
+  return {mons, lang: en && ja ? 'both' : ja ? 'ja' : 'en', vers: l.cards.some(c => c.v) || !l.cards.length ? 'all' : 'one', tag: true, cameo: true};
+}
 let building = null;
 async function buildBinder(st) {
   const langs = st.lang === 'both' ? ['en', 'ja'] : [st.lang], run = building = {stop: false};
@@ -2007,15 +2015,15 @@ function pagesSheet(l) {
 }
 function listMenu(id) {
   const l = S.lists.find(x => x.id === id);
-  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmPages">Binder pages: ${[4, 9, 12].includes(l.layout) ? l.layout : 9} pockets${l.breaks ? ' · new page per set' : ''}</button><button class="btn alt" id="lmUp">Move up</button><button class="btn alt" id="lmDn">Move down</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button>${l.made && l.made.mons && l.made.mons.some(m => BAKED.includes(m)) ? '<button class="btn alt" id="lmCam">Add missing cards and cameos</button>' : ''}<button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
+  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmPages">Binder pages: ${[4, 9, 12].includes(l.layout) ? l.layout : 9} pockets${l.breaks ? ' · new page per set' : ''}</button><button class="btn alt" id="lmUp">Move up</button><button class="btn alt" id="lmDn">Move down</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button>${madeOf(l) ? '<button class="btn alt" id="lmCam">Add missing cards and cameos</button>' : ''}<button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
   $('#sh').onclick = null;
   $('#lmNo').onclick = closeSheet;
   $('#lmKind').onclick = () => { l.kind = l.kind === 'binder' ? 'list' : 'binder'; save(); closeSheet(); renderAll(); toast(`${l.name} moved to ${l.kind === 'binder' ? 'Binders' : 'Hit lists'}`); };
   $('#lmShare').onclick = () => shareSheet(l);
   const cb = $('#lmCam'); if (cb) cb.onclick = async () => {
-    const add = (await bakedExtras(l.made, true)).filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''}));
+    const made = madeOf(l), add = (await bakedExtras(made, true)).filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''}));
     if (!add.length) { closeSheet(); return toast('Nothing new to add'); }
-    l.cards = sortCards(l.cards.concat(add)); l.made.cameo = true; save(); closeSheet(); renderAll();
+    l.cards = sortCards(l.cards.concat(add)); l.made = {...made, cameo: true}; save(); closeSheet(); renderAll();
     toast(`Added ${add.length} card${add.length > 1 ? 's' : ''} to ${l.name}`, () => { const ks = new Set(add.map(c => c.k)); l.cards = l.cards.filter(c => !ks.has(c.k)); save(); renderAll(); });
   };
   $('#lmPages').onclick = () => pagesSheet(l);
