@@ -132,3 +132,18 @@ Keep lists, binders, check-off and the price guide free; they're the hook.
 6. **After launch:** Pro unlock through RevenueCat (scanning and price alerts), then cloud sync with in-app account deletion.
 
 *Not checked:* real VoiceOver or TalkBack, real iPhone or Android devices, Lighthouse numbers, and the camera scanner flow. None of this is legal advice.
+
+## Status (updated 2026-12-13)
+
+**Fixed and tested in a desktop browser (not yet on a real phone):**
+- Fix-first #1–4, #6 (disclaimer, About screen, TCGdex credit) and #8 (sheet focus, real buttons instead of nested ones).
+- Every bug in the Bugs list, except the scanner's set-code table and new-set dates (they need a data refresh).
+- Security: Content-Security-Policy (built with script hashes by `src/build.py`), no inline event handlers, size limits on backups and share links, image hosts allowlisted, API keys never imported from backups.
+- Accessibility: contrast, selected states, labels, live regions, h1 and alt text, Move up/down, back button, tab scroll memory, the tab bar hides while typing, landscape safe areas, sheets animate closed, no page bounce or text-selection callouts.
+- Performance: one blur instead of four, cached app opens instantly, saves batched, search drawn 60 at a time, binder pages released when far away, current-page pictures load eagerly, smooth foil shine, find boxes wait for a pause, only the visible view is drawn, data parsed as JSON.
+- Privacy policy page: `privacy.html`.
+
+**Still open:**
+- Needs a download first (I won't fetch these without your OK): self-host the Tesseract scanner and the two Google Fonts.
+- Needs you: email terms@tcgdex.net about commercial use, Apple and Google developer accounts, recruiting 12 testers, affiliate sign-ups, deciding whether the feedback email stays public.
+- Bigger projects: Capacitor app wrapper with native camera, haptics and share sheet (needed for iOS); moving photos out of the main save into their own storage; replacing images.pokemontcg.io before March 2027; a binder page that fits one screen; text sizes in rem for iPhone text-size settings; automated tests.

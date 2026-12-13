@@ -25,7 +25,7 @@
    PICTURE: the binder page itself, nine pockets with ring holes and foil sheen.
    COLOUR/TYPE: ink-black vinyl, violet-to-cyan holo, mint for "got", gold for price; Chakra Petch + Rubik.
    LAYOUT: glass header with list switcher, sticky toolbar, pages or rows, floating tab pill. */
-:root{--w:255 255 255;--glass:#0b0912d9;--bg:#0b0912;--s1:#15111f;--s2:#1c1729;--pocket:#221b33;--ink:#f4f1ff;--dim:#a49cc0;--faint:#958db3;--acc:#9d6bff;--cy:#3fe0ff;--got:#3ef08a;--gold:#ffd166;--red:#ff5c86;--line:rgb(var(--w) / 0.078);
+:root{--w:255 255 255;--glass:#0b0912d9;--bar:#0d0a15f7;--bg:#0b0912;--s1:#15111f;--s2:#1c1729;--pocket:#221b33;--ink:#f4f1ff;--dim:#a49cc0;--faint:#958db3;--acc:#9d6bff;--cy:#3fe0ff;--got:#3ef08a;--gold:#ffd166;--red:#ff5c86;--line:rgb(var(--w) / 0.078);
 --holo:linear-gradient(115deg,#ff5fd2,#9d6bff 30%,#3fe0ff 55%,#7dffb3 75%,#ffd166);--disp:'Chakra Petch',Rubik,system-ui,sans-serif;--body:Rubik,system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
@@ -35,7 +35,7 @@ button,[role=button]{cursor:pointer;-webkit-user-select:none;user-select:none;to
 :focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 svg.i{width:20px;height:20px;flex:none}
 /* light theme for bright light: dark ink on near-white, same accents */
-:root[data-theme=light]{--w:30 22 54;--glass:#f7f5fcde;--bg:#f4f2f9;--s1:#ffffff;--s2:#ffffff;--pocket:#e6e1f2;--ink:#14101f;--dim:#4a4361;--faint:#5f5878;--line:#1e16361f;--gold:#9a5d00;--got:#11a157;--cy:#0b7fa3;color-scheme:light}
+:root[data-theme=light]{--w:30 22 54;--glass:#f7f5fcde;--bar:#f7f5fcf7;--bg:#f4f2f9;--s1:#ffffff;--s2:#ffffff;--pocket:#e6e1f2;--ink:#14101f;--dim:#4a4361;--faint:#5f5878;--line:#1e16361f;--gold:#9a5d00;--got:#0b7d43;--cy:#0a6f8f;color-scheme:light}
 :root[data-theme=light] body{background:radial-gradient(120% 55% at 90% -10%,#e4d8ff 0,#0000 60%),radial-gradient(80% 45% at -10% 5%,#d6f2ff 0,#0000 55%),var(--bg)}
 :root[data-theme=light] .tabs{background:#ffffffe6;box-shadow:0 10px 30px #1e163626}
 :root[data-theme=light] .tabs button.on{color:var(--ink)}
@@ -60,7 +60,7 @@ svg.i{width:20px;height:20px;flex:none}
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:8;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:8;background:var(--bar);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
 .logo{width:36px;height:36px;flex:none;border-radius:11px;background:var(--holo);display:grid;place-items:center;box-shadow:0 0 18px #9d6bff66}
 .switch{flex:1;display:flex;align-items:center;gap:10px;background:rgb(var(--w) / 0.039);border:1px solid var(--line);border-radius:14px;padding:6px 12px;min-height:46px;text-align:left}
 .switch b{display:block;font:700 16px/1.15 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -76,6 +76,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fd2"/><stop offset=".45" stop-color="#9d6bff"/><stop offset="1" stop-color="#3fe0ff"/></linearGradient></defs></svg>
 <header class="top">
+  <h1 class="sr">Hit List Binder</h1>
   <div class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#120c22" stroke-width="2.4" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.7l-5-4.4 6.4-.7z"/></svg></div>
   <button class="switch" id="switch" aria-label="Switch list"><span><b id="swName">Binder</b><small id="swSub"></small></span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 10l5 5 5-5"/></svg></button>
   <button class="ib" id="camBtn" aria-label="Scan a card with the camera"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button><input type="file" accept="image/*" id="camIn" hidden>
@@ -97,10 +98,10 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 .acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:0 0 14px}.acts:empty{display:none}
 .act{min-height:66px;min-width:0;border-radius:14px;border:1px solid var(--line);background:rgb(var(--w) / 0.039);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 3px;font:600 13px var(--body);white-space:nowrap;cursor:pointer}
 .act svg{width:20px;height:20px;margin-bottom:2px;color:var(--dim)}
-.act small{font:500 11px var(--body);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.act small{font:500 12px var(--body);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .stat.btn-s{cursor:pointer;color:var(--ink);min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0 14px}
 .stat.gold b{color:var(--gold)}
-.bar{position:sticky;top:calc(env(safe-area-inset-top) + 63px);z-index:6;margin:0 -14px;padding:8px 14px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:calc(env(safe-area-inset-top) + 63px);z-index:6;margin:0 -14px;padding:8px 14px;background:var(--bar);border-bottom:1px solid var(--line)}
 .bar .r1{display:flex;gap:8px;align-items:center}
 .seg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);background:rgb(var(--w) / 0.039);border:1px solid var(--line);border-radius:13px;padding:3px}
 .seg button{border:0;background:none;border-radius:10px;min-height:44px;font:600 14px var(--disp);color:var(--dim);letter-spacing:.2px}
@@ -113,7 +114,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 .setsel{appearance:none;-webkit-appearance:none;padding-right:30px;max-width:240px;text-overflow:ellipsis;background-image:linear-gradient(45deg,#0000 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,#0000 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .chip.on{background:var(--holo);border-color:transparent;color:#120c22;font-weight:700}
 .find{display:none;margin-top:8px}.find.on{display:block}
-.in{width:100%;background:rgb(var(--w) / 0.039);border:1px solid rgb(var(--w) / 0.094);border-radius:13px;padding:11px 14px;font-size:16px;min-height:46px}
+.in{width:100%;background:rgb(var(--w) / 0.039);border:1px solid rgb(var(--w) / 0.28);border-radius:13px;padding:11px 14px;font-size:16px;min-height:46px}
 .in:focus{border-color:var(--acc);box-shadow:0 0 0 3px #9d6bff33;outline:0}
 .sicon{position:relative}.sicon svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--dim)}.sicon .in{padding-left:42px}
 .count{font:600 12px var(--disp);color:var(--faint);letter-spacing:.5px;margin:12px 2px 8px;text-transform:none}
@@ -178,7 +179,7 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
       <button class="ib" id="findBtn" aria-label="Find in this list"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
       <button class="ib" id="viewBtn" aria-label="Switch between binder and list view"></button>
     </div>
-    <div class="find" id="findBox"><div class="sicon"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="findQ" placeholder="Set, number, year or version" autocomplete="off" enterkeyhint="search"></div></div>
+    <div class="find" id="findBox"><div class="sicon"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="findQ" aria-label="Find in this list" placeholder="Set, number, year or version" autocomplete="off" enterkeyhint="search"></div></div>
     <div class="r2" id="chips"></div>
   </div>
   <div class="count" id="bCount"></div>
@@ -189,13 +190,13 @@ h2{font:700 clamp(26px,7vw,34px)/1.05 var(--disp);margin:0;letter-spacing:-.3px;
 .pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:2px 0 10px;scrollbar-width:none}
 .pages::-webkit-scrollbar{display:none}
 @media(min-width:1000px){main{max-width:1180px}.pages>.page{flex:0 0 calc(50% - 7px);scroll-snap-align:start}}
-.page{flex:0 0 100%;scroll-snap-align:center;position:relative;background:linear-gradient(180deg,#1b1628,#120e1c);border-radius:18px;padding:12px 12px 10px 30px;border:1px solid rgb(var(--w) / 0.063);box-shadow:0 20px 50px #000c,inset 0 1px 0 rgb(var(--w) / 0.071)}
+.page{flex:0 0 100%;scroll-snap-align:center;position:relative;background:linear-gradient(180deg,#1b1628,#120e1c);border-radius:18px;padding:12px 12px 10px 30px;border:1px solid rgb(var(--w) / 0.063);box-shadow:0 14px 24px #000a,inset 0 1px 0 rgb(var(--w) / 0.071)}
 .page::before{content:"";position:absolute;left:9px;top:14%;bottom:14%;width:12px;background:radial-gradient(circle at 6px 6px,#05040a 4.5px,rgb(var(--w) / 0.110) 5.5px,#0000 6.5px) 0 0/12px calc((100% - 12px)/2) repeat-y}
 .grid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:8px}
 .pk{position:relative;aspect-ratio:63/88;border-radius:9px;background:linear-gradient(160deg,rgb(var(--w) / 0.071),#0000 45%),var(--pocket);border:1px solid rgb(var(--w) / 0.078);overflow:hidden;padding:0;display:block;width:100%;isolation:isolate;transition:transform .15s;box-shadow:0 4px 12px #0008;-webkit-touch-callout:none}
 .pk:active{transform:scale(.96)}
 .pk img,.rowc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
-.pk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(125deg,#0000 30%,rgb(var(--w) / 0.180) 45%,#0000 60%);pointer-events:none;mix-blend-mode:screen}
+.pk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(125deg,#0000 30%,rgb(var(--w) / 0.120) 45%,#0000 60%);pointer-events:none}
 .pk .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:6px;font-size:11px;color:var(--dim);gap:2px}
 .pk .ph b{color:var(--ink);font:600 13px/1.15 var(--disp)}
 .pk.got img{filter:grayscale(.6) brightness(.45)}
@@ -269,7 +270,7 @@ body.dragging{-webkit-user-select:none;user-select:none;overflow:hidden}
 .rowc .tx .pills{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
 .pill{font:700 12px var(--disp);padding:2px 8px;border-radius:6px;background:rgb(var(--w) / 0.071);color:var(--ink);white-space:nowrap}
 .pill.h{background:var(--holo);color:#120c22}.pill.g{background:linear-gradient(135deg,#ffe29a,#f5b83d);color:#2a1a00}
-.ck{width:46px;height:46px;flex:none;border-radius:50%;border:2px solid rgb(var(--w) / 0.188);background:none;display:grid;place-items:center;color:transparent;transition:all .15s}
+.ck{width:46px;height:46px;flex:none;border-radius:50%;border:2px solid rgb(var(--w) / 0.5);background:none;display:grid;place-items:center;color:transparent;transition:all .15s}
 .ck.on{background:var(--got);border-color:var(--got);color:#04150b;box-shadow:0 0 16px #3ef08a55}
 .ck svg{width:22px;height:22px}
 .empty-state{text-align:center;padding:40px 18px;color:var(--dim);border:1px dashed rgb(var(--w) / 0.110);border-radius:18px;background:rgb(var(--w) / 0.020);margin-top:6px}
@@ -282,7 +283,7 @@ body.dragging{-webkit-user-select:none;user-select:none;overflow:hidden}
 .target{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 14px;min-height:44px;border-radius:999px;background:rgb(var(--w) / 0.039);border:1px solid rgb(var(--w) / 0.094);font-size:14px}
 .target b{font-weight:600}
 .srow{display:flex;gap:8px;margin-top:12px}
-.btn{border:0;border-radius:13px;background:linear-gradient(135deg,#9d6bff,#6b4dff);color:#fff;font:700 15px var(--disp);letter-spacing:.3px;padding:11px 18px;min-height:46px;box-shadow:0 6px 20px #6b4dff55;white-space:nowrap}
+.btn{border:0;border-radius:13px;background:linear-gradient(135deg,#7f4dff,#5b3ff0);color:#fff;font:700 15px var(--disp);letter-spacing:.3px;padding:11px 18px;min-height:46px;box-shadow:0 6px 20px #6b4dff55;white-space:nowrap}
 .btn.alt{background:rgb(var(--w) / 0.039);border:1px solid rgb(var(--w) / 0.094);color:var(--ink);box-shadow:none;font-weight:600}
 .btn.red{background:#ff5c8614;color:#ffa3bb;border:1px solid #ff5c8644;box-shadow:none}
 .btn.gotb{background:linear-gradient(135deg,#3ef08a,#1fc6a0);color:#03150b;box-shadow:0 6px 22px #3ef08a44}
@@ -304,14 +305,14 @@ summary{font:600 15px var(--disp);min-height:44px;padding:10px 0;margin:-10px 0;
     <button class="target" id="target">Adding to <b id="tName"></b><svg class="i" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 10l5 5 5-5"/></svg></button>
   </div>
   <form class="srow" id="sForm">
-    <div class="sicon" style="flex:1"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="sQ" placeholder="Pikachu, Charizard ex, Umbreon…" autocomplete="off" enterkeyhint="search"></div>
+    <div class="sicon" style="flex:1"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="sQ" aria-label="Search cards" placeholder="Pikachu, Charizard ex, Umbreon…" autocomplete="off" enterkeyhint="search"></div>
     <button class="btn">Search</button>
   </form>
   <div class="r2" id="sLangs" style="padding-top:10px"></div>
   <div class="r2" id="recent" style="padding-top:6px"></div>
   <div class="r2" id="sSort" style="padding-top:6px;display:none"></div>
   <div class="r2" id="sFilt" style="padding-top:6px"></div>
-  <div class="msg" id="sMsg" style="min-height:20px">Type an English name. Japanese and Chinese names are filled in for you. Tap a card to see its prices, or + to add it.</div>
+  <div class="msg" id="sMsg" role="status" style="min-height:20px">Type an English name. Japanese and Chinese names are filled in for you. Tap a card to see its prices, or + to add it.</div>
   <div id="sAllRow" style="display:none;margin-bottom:10px"><button class="btn alt" id="sAll" style="width:100%"></button></div>
   <div class="res-grid" id="sRes"></div>
 
@@ -347,7 +348,7 @@ summary{font:600 15px var(--disp);min-height:44px;padding:10px 0;margin:-10px 0;
 textarea.in{min-height:110px;font-size:13px}
 </style>
 <section class="view" id="v-lists">
-  <div class="shead"><h2>Your lists</h2><p class="msg" style="margin-bottom:14px">Tap a list to open it. Press and hold, then drag, to change the order. Everything is saved on this phone.</p></div>
+  <div class="shead"><h2>Your lists</h2><p class="msg" style="margin-bottom:14px">Tap a list to open it. Press and hold, then drag, to change the order (or use Move up and Move down in a list's ⋯ menu). Everything is saved on this phone.</p></div>
   <div class="seg" style="--n:3;margin:0 0 14px" id="theme" aria-label="Appearance"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
   <div id="lsBox"></div>
   <div class="qa" style="margin-top:4px"><button class="btn" id="newBinder">New binder</button><button class="btn alt" id="newList">New hit list</button></div>
@@ -377,6 +378,12 @@ textarea.in{min-height:110px;font-size:13px}
     <textarea class="in" id="bkTxt" placeholder="Paste a backup here to restore it" style="margin-top:8px"></textarea>
     <div class="acts"><button class="btn alt" id="bkLoad">Restore from pasted backup</button><button class="btn alt" id="bkUndo" style="display:none;white-space:normal"></button></div>
   </details>
+  <details>
+    <summary>About and privacy</summary>
+    <p class="msg">Hit List Binder is an unofficial fan-made tool for card collectors. It is not affiliated with, endorsed, sponsored or approved by Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company. Pokémon and card names, images and artwork are trademarks and copyrights of their owners.</p>
+    <p class="msg">Card details and pictures come from <a href="https://tcgdex.dev" target="_blank" rel="noopener" style="color:var(--cy)">TCGdex</a>, a free community card database. Prices are TCGplayer (US$) and Cardmarket (€) market data passed through TCGdex: a guide, not an offer. Euro prices are converted with rates from Frankfurter.</p>
+    <p class="msg">No account, no ads, no tracking. Your lists stay on this phone. <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--cy)">Privacy policy</a></p>
+  </details>
 </section>
 </main>
 
@@ -385,7 +392,7 @@ textarea.in{min-height:110px;font-size:13px}
 .tabs button{background:none;border:0;border-radius:16px;padding:7px 0 6px;font:600 12px var(--disp);letter-spacing:.4px;color:var(--dim);min-height:52px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:background .2s,color .2s}
 .tabs button svg{width:22px;height:22px}
 .tabs button.on{color:#fff;background:linear-gradient(135deg,#9d6bff55,#3fe0ff33);box-shadow:inset 0 0 0 1px rgb(var(--w) / 0.133)}
-.sheet{position:fixed;inset:0;z-index:20;background:#05030acc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;inset:0;z-index:20;background:#05030ad9;display:none;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
@@ -393,10 +400,10 @@ textarea.in{min-height:110px;font-size:13px}
 .sh{position:relative;will-change:transform}
 .shx{position:absolute;right:10px;top:8px;width:44px;height:44px;border-radius:50%;border:1px solid rgb(var(--w) / 0.110);background:rgb(var(--w) / 0.063);display:grid;place-items:center;z-index:3;color:var(--ink)}
 .sh::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgb(var(--w) / 0.188);margin:0 auto 12px}
-.sh h3{margin:0;font:700 24px/1.1 var(--disp)}
+.sh h3{margin:0;padding-right:52px;font:700 24px/1.1 var(--disp)}
 .stage{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 14px}
 .stage .ib{width:48px;height:48px;border-radius:50%;background:rgb(var(--w) / 0.063)}
-.stage .ib:disabled{opacity:.25}
+.stage .ib:disabled{visibility:hidden}
 .holo{position:relative;width:min(58vw,240px);border-radius:14px;overflow:hidden;aspect-ratio:63/88;background:var(--pocket);box-shadow:0 20px 50px #000c,0 0 40px #9d6bff44}
 .holo img{width:100%;height:100%;object-fit:cover;display:block}
 .holo .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;color:var(--dim);font:600 15px var(--disp)}
@@ -443,15 +450,34 @@ textarea.in{min-height:110px;font-size:13px}
 .toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{border:0;background:rgb(var(--w) / 0.078);color:var(--cy);font:700 14px var(--disp);border-radius:999px;padding:0 18px;min-height:44px}
 .toast:not(.undo){padding-right:18px}.toast:not(.undo) button{display:none}
+/* screen-reader-only text */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* a card tile's own "open" button covers the tile; the small buttons inside sit above it */
+.rowc,.mrow{position:relative}
+.hit{position:absolute;inset:0;z-index:0;margin:0;padding:0;border:0;background:none;border-radius:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rowc>.ck,.lcard>.ib{position:relative;z-index:1}
+/* feel like an app, not a web page: no pull-to-refresh or page bounce, no text selection callouts, a visible press */
+html{overscroll-behavior-y:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable],.selectable{-webkit-user-select:text;user-select:text}
+button:not(:disabled):not(.hit):active,.rowc:has(>.hit:active),.lcard:has(>.hit:active),.mrow:has(>.hit:active){transform:scale(.97);filter:brightness(1.12)}
+.tabs button:active{transform:none}
+/* the floating tab bar steps aside while typing so it never covers results above the keyboard */
+body.typing .tabs{display:none}
+/* landscape: keep content clear of the notch */
+.top{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+.sh.closing{transform:translateY(105%)!important;transition:transform .2s ease-in!important}
 </style>
-<nav class="tabs">
+
+<nav class="tabs" aria-label="Main">
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-v="binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M13 8h4M13 12h4"/></svg>Binder</button>
   <button data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Add cards</button>
   <button data-v="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Lists</button>
 </nav>
 <div class="sheet" id="sheet"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
-<div id="offline" style="display:none;position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);z-index:12;background:#ffd166;color:#2a1a00;font:700 13px var(--disp);padding:5px 14px;border-radius:999px;box-shadow:0 6px 20px #000a">No signal · showing saved data</div>
+<div id="offline" role="status" style="display:none;position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);z-index:12;background:#ffd166;color:#2a1a00;font:700 13px var(--disp);padding:5px 14px;border-radius:999px;box-shadow:0 6px 20px #000a">No signal · showing saved data</div>
 <div id="print" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">Undo</button></div>
 
@@ -504,8 +530,13 @@ let idbP = null, idbT = null, lsFull = false, idbReady = false; // idbReady: the
 const idb = () => idbP || (idbP = new Promise((res, rej) => { const r = indexedDB.open('hitlist', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 const idbGet = k => idb().then(db => new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }));
 const idbPut = (k, v) => idb().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }));
+let lsT = null;
 function save() {
   S.changedAt = Date.now();
+  if (!lsT) lsT = setTimeout(writeLS, 250); // a check-off often saves twice; write once (leaving the app writes at once)
+}
+function writeLS() {
+  clearTimeout(lsT); lsT = null;
   let ok = true; try { localStorage.setItem(KEY, JSON.stringify(S)); lsFull = false; } catch (e) {
     ok = false; lsFull = true;
     // quick store full (usually card photos): keep a copy without photos there so it never goes stale; the database has the full one
@@ -773,7 +804,11 @@ function renderBody(l, n) {
   <div class="hint">Tap a card for details · tap the circle to check it off${manual(l) ? ' · switch to list view to reorder' : ''}</div>`;
   const pg = $('#pg');
   const sync = () => { const s = $('#pgSel'); if (s) s.value = bPage; };
-  const near = () => { for (let i = bPage - 1; i <= bPage + 2; i++) { const el = pg.children[i]; if (el && !el.dataset.f) { el.dataset.f = 1; el.innerHTML = pageHTML(pages[i], i); } } };
+  const near = () => {
+    for (let i = bPage - 1; i <= bPage + 2; i++) { const el = pg.children[i]; if (el && !el.dataset.f) { el.dataset.f = 1; el.innerHTML = pageHTML(pages[i], i); } }
+    for (const i of [bPage, bPage + 1]) { const el = pg.children[i]; if (el) el.querySelectorAll('img[loading=lazy]').forEach(im => { im.loading = 'eager'; }); }
+    for (const el of pg.children) { const i = +el.dataset.p; if (el.dataset.f && (i < bPage - 3 || i > bPage + 4)) { el.innerHTML = ''; delete el.dataset.f; } }
+  };
   near();
   requestAnimationFrame(() => { pg.scrollLeft = bPage * pageStep(pg); sync(); });
   autoReprice(l);
@@ -797,10 +832,10 @@ function renderShow(l) {
   shown = list;
   const todays = l.cards.filter(c => c.got && c.gotTs && new Date(c.gotTs).toDateString() === today()), spent = todays.reduce((s, c) => s + (c.paid > 0 ? c.paid : 0), 0), need = l.cards.filter(c => !c.got).length;
   box.innerHTML = `<div class="smhead"><div><b>Show mode</b><span>${need} still needed · got ${todays.length} today${spent ? ` · spent $${spent.toLocaleString(undefined, {minimumFractionDigits: spent % 1 ? 2 : 0, maximumFractionDigits: 2})}` : ''}</span></div><button class="btn alt" id="smExit">Exit</button></div>
-    <div class="sicon" style="margin:10px 0"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="smFind" value="${esc(smFind)}" placeholder="Find: name, set, number" autocomplete="off" enterkeyhint="search"></div>
+    <div class="sicon" style="margin:10px 0"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="smFind" aria-label="Find in show mode" value="${esc(smFind)}" placeholder="Find: name, set, number" autocomplete="off" enterkeyhint="search"></div>
     <div id="smRows">${list.length ? list.map(smRow).join('') : `<div class="empty-state"><b>${need ? 'No matches' : 'All done!'}</b>${need ? 'Try another search.' : 'Every card in this list is checked off.'}</div>`}</div>`;
   $('#smExit').onclick = () => showMode(false);
-  $('#smFind').oninput = e => { smFind = e.target.value; const pos = e.target.selectionStart; renderShow(l); const f = $('#smFind'); f.focus(); f.setSelectionRange(pos, pos); };
+  $('#smFind').oninput = e => { clearTimeout(renderShow.t); renderShow.t = setTimeout(() => { smFind = e.target.value; const pos = e.target.selectionStart; renderShow(l); const f = $('#smFind'); f.focus(); f.setSelectionRange(pos, pos); }, 150); };
 }
 function smRow(c) {
   const img = c.photo || c.img, m = market(c), ok = m && !m.plain, pr = ok ? (m.est ? '~' : '') + money(m.cur, maxFor(m, 'NM')) : '';
@@ -827,14 +862,14 @@ function pocket(c) {
 }
 function rowc(c) {
   const img = c.photo || c.img, pr = !c.got && nmMax(c);
-  return `<div class="rowc ${c.got ? 'got' : ''}" data-k="${esc(c.k)}" role="button" tabindex="0">
+  return `<div class="rowc ${c.got ? 'got' : ''}" data-k="${esc(c.k)}"><button class="hit" aria-label="Open ${esc(c.name)}, ${esc(c.setName)} number ${esc(c.num)}"></button>
     <div class="th">${img ? `<img loading="lazy" src="${esc(img)}" alt="" data-rm>` : ''}</div>
     <div class="tx"><b>${esc(c.name)}</b><small>${esc(c.setName)} · #${esc(c.num)} · ${esc((c.date || '').slice(0, 4))}</small>
       <div class="pills">${c.pri && !c.got ? '<span class="pill g">★ Chase</span>' : ''}${c.got && c.qty > 1 ? `<span class="pill">×${c.qty}</span>` : ''}${c.got && c.cond ? `<span class="pill">${esc(c.cond === 'Graded' ? (c.grade || 'Graded') : c.cond)}</span>` : ''}${c.trade ? '<span class="pill">Trade</span>' : ''}<span class="pill">${esc(SHORT[c.lang] || c.lang)}</span>${c.v ? `<span class="pill h">${esc(c.vs || c.v)}</span>` : ''}${c.cameo ? '<span class="pill">Cameo</span>' : ''}${pr ? `<span class="pill g">≤${esc(pr)} NM</span>` : ''}${pchg(c) ? `<span class="pill ${pchg(c) > 0 ? 'up' : 'dn'}">${pchg(c) > 0 ? '↑' : '↓'} ${Math.round(Math.abs(pchg(c)) / c.p0 * 100)}% since added</span>` : ''}</div></div>
     <button class="ck ${c.got ? 'on' : ''}" data-ck="${esc(c.k)}" aria-label="${c.got ? 'Got it. Tap to mark as needed' : 'Check off'}" aria-pressed="${!!c.got}">${IC.check}</button></div>`;
 }
 const pageStep = pg => (pg.firstElementChild ? pg.firstElementChild.offsetWidth : pg.clientWidth) + 14;
-function go(d) { const pg = $('#pg'); if (!pg) return; const max = pg.children.length - 1; bPage = Math.max(0, Math.min(max, bPage + d)); pg.scrollTo({left: bPage * pageStep(pg), behavior: 'smooth'}); const s = $('#pgSel'); if (s) s.value = bPage; }
+function go(d) { const pg = $('#pg'); if (!pg) return; const max = pg.children.length - 1; bPage = Math.max(0, Math.min(max, bPage + d)); pg.scrollTo({left: bPage * pageStep(pg), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); const s = $('#pgSel'); if (s) s.value = bPage; }
 function setGot(c, v) {
   c.got = v; c.gotAt = v ? new Date().toLocaleDateString() : null; c.gotTs = v ? Date.now() : null; save();
   if (navigator.vibrate) try { navigator.vibrate(v ? 18 : 8); } catch (e) {}
@@ -888,31 +923,43 @@ let sheetOpen = false, skipPop = false;
 /* typing saves shortly after you stop; leaving or locking the phone saves right away */
 let saveT = null;
 function saveSoon() { clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save(); }, 400); }
-function flushSave() { const n = $('#cNote'); if (n && openSheet.card) openSheet.card.note = n.value.trim(); if (saveT || (n && openSheet.card)) { clearTimeout(saveT); saveT = null; save(); } if (idbT) flushIdb(); }
+function flushSave() { const n = $('#cNote'); if (n && openSheet.card) openSheet.card.note = n.value.trim(); if (saveT || (n && openSheet.card)) { clearTimeout(saveT); saveT = null; save(); } if (lsT) writeLS(); if (idbT) flushIdb(); }
 addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 function openSheet(html) {
   if (vfStream && !/id="vfV"/.test(html)) stopCam();
   const sh = $('#sh'); sh.onclick = null;
+  clearTimeout(closeSheet.t); sh.classList.remove('closing');
+  if (!sheetOpen) openSheet.from = document.activeElement;
   sh.innerHTML = '<button class="shx" id="shx" aria-label="Close"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + html;
   sh.style.transform = ''; $('#sheet').style.background = '';
   $('#sheet').classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
   $('#shx').onclick = () => closeSheet();
   if (!sheetOpen) { sheetOpen = true; try { history.pushState({sheet: 1}, ''); } catch (e) {} }
+  // screen readers: the sheet is named by its title, focus moves into it, and the page behind can't be reached
+  const h = sh.querySelector('h3'); if (h) { h.id = 'shT'; h.tabIndex = -1; sh.setAttribute('aria-labelledby', 'shT'); } else sh.removeAttribute('aria-labelledby');
+  for (const el of document.querySelectorAll('.top,main,.tabs')) el.inert = true;
+  if (!sh.contains(document.activeElement)) (h || $('#shx')).focus({preventScroll: true});
 }
 function closeSheet(fromPop) {
   stopCam(); if (building) { building.stop = true; building = null; }
   if (!sheetOpen) return;
   const n = $('#cNote'), wasCard = !!openSheet.card; if (n && openSheet.card) { openSheet.card.note = n.value.trim(); save(); }
-  openSheet.card = null; sheetOpen = false;
-  if (wasCard && $('#v-binder').classList.contains('on')) renderBinder();
-  $('#sheet').classList.remove('on'); document.body.style.overflow = '';
-  const sh = $('#sh'); sh.style.transform = ''; sh.style.transition = ''; $('#sheet').style.background = '';
+  sheetOpen = false;
+  if (wasCard && $('#v-binder').classList.contains('on') && JSON.stringify(openSheet.card) !== openSheet.snap) renderBinder();
+  openSheet.card = null;
+  document.body.style.overflow = '';
+  for (const el of document.querySelectorAll('.top,main,.tabs')) el.inert = false;
+  const sh = $('#sh'), from = openSheet.from; openSheet.from = null;
+  if (from && from.isConnected && from.focus) from.focus({preventScroll: true});
+  const done = () => { $('#sheet').classList.remove('on'); sh.classList.remove('closing'); sh.style.transform = ''; sh.style.transition = ''; $('#sheet').style.background = ''; };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else { sh.classList.add('closing'); closeSheet.t = setTimeout(done, 200); }
   if (!fromPop && history.state && history.state.sheet) { skipPop = true; try { history.back(); } catch (e) { skipPop = false; } }
 }
-document.addEventListener('pointermove', e => { const h = e.target.closest && e.target.closest('.holo'); if (!h) return; const r = h.getBoundingClientRect(); h.style.setProperty('--hx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); h.style.setProperty('--hy', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }, {passive: true});
+let shineE = null;
+document.addEventListener('pointermove', e => { const h = e.target.closest && e.target.closest('.holo'); if (!h) return; if (!shineE) requestAnimationFrame(() => { const {h, x, y} = shineE; shineE = null; const r = h.getBoundingClientRect(); h.style.setProperty('--hx', ((x - r.left) / r.width * 100).toFixed(1) + '%'); h.style.setProperty('--hy', ((y - r.top) / r.height * 100).toFixed(1) + '%'); }); shineE = {h, x: e.clientX, y: e.clientY}; }, {passive: true});
 document.addEventListener('pointerleave', e => { const h = e.target.closest && e.target.closest('.holo'); if (h) { h.style.removeProperty('--hx'); h.style.removeProperty('--hy'); } }, true);
-addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (sheetOpen) closeSheet(true); });
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (sheetOpen) closeSheet(true); else if (!$('#v-home').classList.contains('on')) show('home', true); });
 /* swipe down anywhere on the sheet (when it's scrolled to the top) to close; swipe sideways on the card to move between cards */
 {
   const sh = $('#sh'), bg = $('#sheet'); let d = null;
@@ -950,7 +997,7 @@ function openCard(k) {
   const big = c.photo || (c.img ? c.img.replace('/low.webp', '/high.webp') : '');
   openSheet(`<div class="stage">
       <button class="ib" id="cPrev" aria-label="Previous card" ${prev ? '' : 'disabled'}>${IC.left}</button>
-      <div class="holo" id="holo"><div class="ph">${esc(c.name)}</div>${big ? `<img src="${esc(big)}" data-low="${esc(c.img || '')}" alt="" style="position:relative" data-rm>` : ''}</div>
+      <div class="holo" id="holo"><div class="ph">${esc(c.name)}</div>${big ? `<img src="${esc(big)}" data-low="${esc(c.img || '')}" alt="${esc(c.name)} card, ${esc(c.setName || '')} ${esc(c.num || '')}" style="position:relative" data-rm>` : ''}</div>
       <button class="ib" id="cNext" aria-label="Next card" ${next ? '' : 'disabled'}>${IC.right}</button>
     </div>
     <h3>${esc(c.name)}</h3>
@@ -967,7 +1014,9 @@ function openCard(k) {
     <div id="cPrice"></div>
     <label class="msg" for="cNote" style="display:block;margin-bottom:6px">Note: price, condition, which table</label>
     <input class="in" id="cNote" value="${esc(c.note || '')}" placeholder="Table 14 had it for $35">`);
-  openSheet.card = c;
+  openSheet.card = c; openSheet.snap = JSON.stringify(c);
+  { const ho = $('#holo'); if (ho && c.img && !c.photo) ho.style.background = `url("${c.img}") center/cover`; }
+  { const i = shown.indexOf(c); for (const n of [shown[i - 1], shown[i + 1]]) if (i >= 0 && n && n.img && !n.photo) new Image().src = n.img.replace('/low.webp', '/high.webp'); }
   paintPrice(c, 'idle');
   if ((!c.price || (c.base && c.price.pv !== PV)) && c.id && !(c.manual > 0)) { paintPrice(c, 'loading'); fetchPrice(c).then(() => { save(); if (openSheet.card === c) paintPrice(c); }).catch(() => { if (openSheet.card === c) paintPrice(c, 'fail'); }); }
   if (prev) $('#cPrev').onclick = () => openCard(prev.k);
@@ -1001,7 +1050,7 @@ function paintPrice(c, st) {
     if (m.plain) h += `<p class="msg warnline">No separate price for this exact version, so this is the regular card's price. ${esc(c.v || 'This version')} may sell for quite a bit more.</p>`;
     if (m.lo && m.v < m.lo * 0.5) h += `<p class="msg warnline">Few recent sales: the market price is far below the cheapest listing right now (${esc(money('$', m.lo))}), so it may be out of date. Check sold listings before you buy.</p>`;
     h += `<table class="ptab"><tr class="mk"><td>Market · ${esc(m.src)}</td><td>${m.est ? '~' : ''}${esc(money(m.cur, m.v))}</td></tr>` +
-      COND.map(([k, n]) => `<tr><td><span class="cd">${k}</span>${esc(n)}</td><td>${m.est ? '~' : ''}${esc(money(m.cur, maxFor(m, k)))}</td></tr>`).join('') + '</table>';
+      COND.map(([k, n]) => `<tr><td role="rowheader"><span class="cd">${k}</span>${esc(n)}</td><td>${m.est ? '~' : ''}${esc(money(m.cur, maxFor(m, k)))}</td></tr>`).join('') + '</table>';
     if (vs.length > 1 && !(c.manual > 0)) h += `<div class="r2">${vs.map(v => `<button class="chip ${v === m.key ? 'on' : ''}" data-vr="${esc(v)}">${esc(vname(v))}</button>`).join('')}</div>`;
     if (c.p0 > 0 && !(c.manual > 0)) { const d = m.v - c.p0, pc = Math.round(d / c.p0 * 100); h += `<p class="msg" style="margin:6px 0 0">When you added it${c.p0At ? ' (' + esc(c.p0At) + ')' : ''}: ${esc(money('$', c.p0))}${Math.abs(pc) >= 1 ? ` · now ${pc > 0 ? 'up' : 'down'} ${Math.abs(pc)}%` : ' · about the same now'}</p>`; }
     if (m.est) h += `<p class="msg" style="margin:6px 0 0">Rough estimate: there's no US price for this card, so this is the European price converted at €1 = $${fxRate().toFixed(2)}${S.fx && S.fx.date ? ' (rate from ' + esc(S.fx.date) + ')' : ''}. US prices can differ a lot.</p>`;
@@ -1307,7 +1356,7 @@ function paintScan(img, p) {
   const m = matchScan(p), label = scanLabel(p);
   $('#scanOut').innerHTML = `<div class="read">${p.names.length || p.nums.length || p.codes.length ? `<span class="msg" style="margin:0">Read</span>${p.names.slice(0, 1).map(n => `<span class="pill h">${esc(n)}</span>`).join('')}${p.codes.slice(0, 1).map(x => `<span class="pill">#${esc(x)}</span>`).join('')}${(p.sets || []).slice(0, 1).map(x => `<span class="pill">${esc(setRow(setLang(x), x)[1] || x)}</span>`).join('')}${!p.codes.length ? p.nums.slice(0, 2).map(x => `<span class="pill">#${x.n}/${x.tot}</span>`).join('') : ''}` : `<span class="msg" style="margin:0">${scanHint(lastQ) ? "Couldn't read the name or number." + scanHint(lastQ) + ' Or type it below.' : "Couldn't read the name or number. Try again closer, with less glare, or type it below."}</span>`}</div>
     <form class="srow" id="scanFix" style="margin:0 0 12px"><input class="in" id="scanQ" value="${esc(label)}" placeholder="Name and number, e.g. Charizard 4/102" autocomplete="off" style="flex:1"><button class="btn alt">Match</button></form>
-    ${m.length ? `<p class="count" style="margin:4px 2px 8px">In your lists</p>${m.map((h, i) => { const c = h.cards[0], im = c.photo || c.img; return `<div class="mrow ${i === 0 && h.s >= 9 ? 'best' : ''}" ${h.cards.length === 1 ? `data-sl="${esc(h.l.id)}" data-sk="${esc(c.k)}" role="button" tabindex="0"` : ''}><div class="th">${im ? `<img src="${esc(im)}" alt="" data-rm>` : ''}</div><div class="tx"><b>${esc(c.name)}</b><small>${esc(c.setName)} · #${esc(c.num)} · ${esc(SHORT[c.lang] || c.lang)}</small><small>in ${esc(h.l.name)}</small>${h.cards.length > 1 ? `<div class="vchips">${h.cards.map(x => `<button class="${x.got ? 'got' : ''}" data-sl="${esc(h.l.id)}" data-sk="${esc(x.k)}">${x.got ? '✓ ' : ''}${esc(x.vs || x.v || 'Normal')}</button>`).join('')}</div>` : c.got ? '<div class="vchips"><button class="got" disabled>✓ Got</button></div>' : ''}</div></div>`; }).join('')}` : `<p class="msg">${label ? 'Not in any of your lists.' : ''}</p>`}
+    ${m.length ? `<p class="count" style="margin:4px 2px 8px">In your lists</p>${m.map((h, i) => { const c = h.cards[0], im = c.photo || c.img; return `<div class="mrow ${i === 0 && h.s >= 9 ? 'best' : ''}" ${h.cards.length === 1 ? `data-sl="${esc(h.l.id)}" data-sk="${esc(c.k)}"` : ''}>${h.cards.length === 1 ? `<button class="hit" aria-label="Choose ${esc(c.name)} in ${esc(h.l.name)}"></button>` : ''}<div class="th">${im ? `<img src="${esc(im)}" alt="" data-rm>` : ''}</div><div class="tx"><b>${esc(c.name)}</b><small>${esc(c.setName)} · #${esc(c.num)} · ${esc(SHORT[c.lang] || c.lang)}</small><small>in ${esc(h.l.name)}</small>${h.cards.length > 1 ? `<div class="vchips">${h.cards.map(x => `<button class="${x.got ? 'got' : ''}" data-sl="${esc(h.l.id)}" data-sk="${esc(x.k)}">${x.got ? '✓ ' : ''}${esc(x.vs || x.v || 'Normal')}</button>`).join('')}</div>` : c.got ? '<div class="vchips"><button class="got" disabled>✓ Got</button></div>' : ''}</div></div>`; }).join('')}` : `<p class="msg">${label ? 'Not in any of your lists.' : ''}</p>`}
     <button class="btn ${m.length ? 'alt' : ''}" id="scanAll" style="width:100%;margin-top:4px" ${p.names.length ? '' : 'disabled'}>${p.names.length ? `Search all ${esc(p.names[0])} cards` : 'Type a Pokémon name to search everything'}</button>`;
   $('#scanFix').onsubmit = e => { e.preventDefault(); $('#scanQ').blur(); resolveScan(img, parseScan($('#scanQ').value), $('#scanQ').value); };
   $('#scanAll').onclick = () => { scanNum = {nums: p.nums.map(x => x.n), codes: p.codes}; closeSheet(); show('search'); $('#sQ').value = p.names[0]; search(p.names[0], true); };
@@ -1359,7 +1408,7 @@ function openPreview(c, alts, sure, from) {
   const big = c.photo || (c.img ? c.img.replace('/low.webp', '/high.webp') : '');
   openSheet(`<div class="stage">
       <button class="ib" id="cPrev" aria-label="Previous ${srch ? 'result' : 'match'}" ${prev ? '' : 'disabled'}>${IC.left}</button>
-      <div class="holo" id="holo"><div class="ph">${esc(c.name)}</div>${big ? `<img src="${esc(big)}" data-low="${esc(c.img)}" alt="" style="position:relative" data-rm>` : ''}</div>
+      <div class="holo" id="holo"><div class="ph">${esc(c.name)}</div>${big ? `<img src="${esc(big)}" data-low="${esc(c.img)}" alt="${esc(c.name)} card, ${esc(c.setName || '')} ${esc(c.num || '')}" style="position:relative" data-rm>` : ''}</div>
       <button class="ib" id="cNext" aria-label="Next ${srch ? 'result' : 'match'}" ${next ? '' : 'disabled'}>${IC.right}</button>
     </div>
     <h3>${esc(c.name)}</h3>
@@ -1648,14 +1697,23 @@ function renderFilters() {
     (sets.size > 1 || sF.set ? `<select class="chip setsel ${sF.set ? 'on' : ''}" id="sSet" aria-label="Filter by set"><option value="">All sets (${sets.size})</option>${[...sets].sort((a, b) => a[1].d.localeCompare(b[1].d)).map(([n, s]) => `<option value="${esc(n)}" ${n === sF.set ? 'selected' : ''}>${esc(n)} (${s.n})</option>`).join('')}</select>` : '');
 }
 function renderResults() {
-  const l = tgt();
+  const l = tgt(), vis = viewResults();
   renderSort(); renderFilters();
-  $('#sRes').innerHTML = viewResults().map(c => { const h = inList(l, c.k); return `<div class="pk ${h ? 'has' : ''}" data-r="${esc(c.k)}" role="button" tabindex="0" aria-label="${esc(c.name)}, ${esc(c.setName)}. Open card">
+  const tile = c => { const h = inList(l, c.k); return `<div class="pk ${h ? 'has' : ''}" data-r="${esc(c.k)}"><button class="hit" aria-label="${esc(c.name)}, ${esc(c.setName)} ${esc(c.num)}. Open card"></button>
     <div class="ph"><b>${esc(c.name)}</b>${esc(c.setName)}<br>${esc(c.num)}</div>
     ${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="" data-rm>` : ''}
     <div class="foot"><span class="tag">${esc(SHORT[c.lang])} · ${esc(c.setName)}</span>${priceOf(c) != null ? `<span class="pr">${market(c).est ? '~' : ''}$${priceOf(c) < 20 ? priceOf(c).toFixed(2) : Math.round(priceOf(c)).toLocaleString()}</span>` : ''}</div>
-    <button class="add" data-add="${esc(c.k)}" aria-label="${h ? 'Remove from ' + esc(l.name) : 'Add to ' + esc(l.name)}">${h ? '✓' : '+'}</button></div>`; }).join('');
-  const vis = viewResults(), missing = vis.filter(c => !inList(l, c.k)).length;
+    <button class="add" data-add="${esc(c.k)}" aria-label="${h ? 'Remove ' + esc(c.name) + ' from ' + esc(l.name) : 'Add ' + esc(c.name) + ', ' + esc(c.setName) + ' ' + esc(c.num) + ' to ' + esc(l.name)}">${h ? '✓' : '+'}</button></div>`; };
+  // big searches (1,000+ cards) draw 60 at a time as you scroll instead of all at once
+  const CH = 60, box = $('#sRes'); let upto = Math.min(vis.length, CH);
+  if (renderResults.io) renderResults.io.disconnect();
+  box.innerHTML = vis.slice(0, upto).map(tile).join('');
+  if (upto < vis.length) {
+    const more = document.createElement('div'); more.style.cssText = 'grid-column:1/-1;height:1px'; box.appendChild(more);
+    const io = renderResults.io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; more.insertAdjacentHTML('beforebegin', vis.slice(upto, upto + CH).map(tile).join('')); upto += CH; if (upto >= vis.length) { io.disconnect(); more.remove(); } }, {rootMargin: '800px'});
+    io.observe(more);
+  }
+  const missing = vis.filter(c => !inList(l, c.k)).length;
   if (sF.lang || sF.set) $('#sMsg').textContent = `Showing ${vis.length} of ${results.length}${sF.set ? ' from ' + sF.set : ''}${sF.lang ? ' · ' + (LANGS[sF.lang] || sF.lang) : ''}. Tap a card for prices, + to add.`;
   $('#sAllRow').style.display = vis.length ? 'block' : 'none';
   $('#sAll').textContent = missing ? `Add all ${missing} to ${l.name}` : `All of these are in ${l.name}`;
@@ -1889,7 +1947,7 @@ function renderLists() {
   renderStorage();
   $('#lsBox').innerHTML = S.lists.map(l => {
     const g = l.cards.filter(c => c.got).length;
-    return `<div class="lcard ${l.id === S.cur ? 'on' : ''}" data-open="${esc(l.id)}" role="button" tabindex="0">${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div><button class="ib" data-menu="${esc(l.id)}" aria-label="Options for ${esc(l.name)}">${IC.more}</button></div>`;
+    return `<div class="lcard ${l.id === S.cur ? 'on' : ''}" data-open="${esc(l.id)}"><button class="hit" aria-label="Open ${esc(l.name)}"></button>${fan(l)}<div class="lt"><b>${esc(l.name)}</b><small>${g} of ${l.cards.length} got</small><div class="mini"><i style="width:${l.cards.length ? g / l.cards.length * 100 : 0}%"></i></div></div><button class="ib" data-menu="${esc(l.id)}" aria-label="Options for ${esc(l.name)}">${IC.more}</button></div>`;
   }).join('');
   sortable($('#lsBox'), '.lcard', listDrop());
 }
@@ -1916,12 +1974,15 @@ function pagesSheet(l) {
 }
 function listMenu(id) {
   const l = S.lists.find(x => x.id === id);
-  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmPages">Binder pages: ${[4, 9, 12].includes(l.layout) ? l.layout : 9} pockets${l.breaks ? ' · new page per set' : ''}</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button><button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
+  openSheet(`<h3>${esc(l.name)}</h3><p class="meta">${l.cards.length} cards</p><div class="acts"><button class="btn alt" id="lmShare">Share, print or export</button><button class="btn alt" id="lmPages">Binder pages: ${[4, 9, 12].includes(l.layout) ? l.layout : 9} pockets${l.breaks ? ' · new page per set' : ''}</button><button class="btn alt" id="lmUp">Move up</button><button class="btn alt" id="lmDn">Move down</button><button class="btn alt" id="lmRen">Rename</button><button class="btn alt" id="lmKind">${l.kind === 'binder' ? 'Show under Hit lists on Home' : 'Show under Binders on Home'}</button><button class="btn alt" id="lmReset">Mark every card as still needed</button><button class="btn red" id="lmDel">Delete list</button><button class="btn alt" id="lmNo">Cancel</button></div>`);
   $('#sh').onclick = null;
   $('#lmNo').onclick = closeSheet;
   $('#lmKind').onclick = () => { l.kind = l.kind === 'binder' ? 'list' : 'binder'; save(); closeSheet(); renderAll(); toast(`${l.name} moved to ${l.kind === 'binder' ? 'Binders' : 'Hit lists'}`); };
   $('#lmShare').onclick = () => shareSheet(l);
   $('#lmPages').onclick = () => pagesSheet(l);
+  // a tap alternative to hold-and-drag: moves past the next list of the same kind (binders and hit lists are shown apart)
+  const mv = d => { const same = S.lists.filter(x => x.kind === l.kind), k = same.indexOf(l) + d; if (k < 0 || k >= same.length) return toast(d < 0 ? 'Already first' : 'Already last'); const other = same[k]; S.lists.splice(S.lists.indexOf(l), 1); S.lists.splice(S.lists.indexOf(other) + (d > 0 ? 1 : 0), 0, l); save(); renderAll(); toast(`Moved ${l.name} ${d < 0 ? 'up' : 'down'}`); };
+  $('#lmUp').onclick = () => mv(-1); $('#lmDn').onclick = () => mv(1);
   $('#lmRen').onclick = () => ask('Rename list', l.name, 'Save', v => { l.name = v; save(); renderAll(); });
   $('#lmReset').onclick = () => ask(`Uncheck all ${l.cards.filter(c => c.got).length} cards in ${l.name}?`, null, 'Uncheck all', () => { const was = l.cards.filter(c => c.got); was.forEach(c => c.got = false); save(); renderAll(); toast('All unchecked', () => { was.forEach(c => c.got = true); save(); renderAll(); }); }, true);
   $('#lmDel').onclick = () => { if (S.lists.length < 2) { closeSheet(); return toast('Keep at least one list'); } ask(`Delete ${l.name} and its ${l.cards.length} cards?`, null, 'Delete', () => { const at = S.lists.indexOf(l); S.lists.splice(at, 1); if (S.cur === l.id) S.cur = S.lists[0].id; save(); renderAll(); toast(`Deleted ${l.name}`, () => { S.lists.splice(at, 0, l); save(); renderAll(); }); }, true); };
@@ -1958,12 +2019,30 @@ function renderHome() {
   sortable($('#hHot .hot'), '.hl', listDrop()); sortable($('#hTiles'), '.tile', listDrop());
   $('#hDragHint').style.display = S.lists.length > 1 ? '' : 'none';
 }
-function renderAll() { renderLists(); renderBinder(); renderHome(); if (results.length) renderResults(); }
-function show(v) {
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+function renderAll() { const v = ($('.view.on') || {}).id; renderHeader(); if (v === 'v-lists') renderLists(); else if (v === 'v-binder') renderBinder(); else if (v === 'v-search') { if (results.length) renderResults(); } else renderHome(); }
+const scrollPos = {};
+function show(v, fromPop) {
+  const prev = $('.view.on'), same = prev && prev.id === 'v-' + v; if (prev) scrollPos[prev.id] = scrollY;
+  document.querySelectorAll('.tabs button').forEach(x => { x.classList.toggle('on', x.dataset.v === v); if (x.dataset.v === v) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
   if (v === 'home') renderHome(); if (v === 'binder') renderBinder(); if (v === 'search') { renderHeader(); if (results.length) renderResults(); } if (v === 'lists') renderLists();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, same ? 0 : scrollPos['v-' + v] || 0); // tapping the tab you're on goes to the top, like native apps
+  if (fromPop) return;
+  const tabEntry = history.state && history.state.tab;
+  if (v !== 'home' && !tabEntry) try { history.pushState({tab: 1}, ''); } catch (e) {}
+  if (v === 'home' && tabEntry) { skipPop = true; try { history.back(); } catch (e) { skipPop = false; } }
+}
+
+/* selected chips and segments say so to screen readers, and toggles act as switches (all styled by the "on" class) */
+const PRESS = '.chip,.seg>button,.tog';
+const markPressed = b => b.classList.contains('tog') ? (b.setAttribute('role', 'switch'), b.setAttribute('aria-checked', b.classList.contains('on'))) : b.setAttribute('aria-pressed', b.classList.contains('on'));
+new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') { if (m.target.matches(PRESS)) markPressed(m.target); } else for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches(PRESS)) markPressed(n); n.querySelectorAll(PRESS).forEach(markPressed); } } })
+  .observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
+document.querySelectorAll(PRESS).forEach(markPressed);
+// hide the floating tab bar while the keyboard is up (phones only)
+if (matchMedia('(pointer: coarse)').matches) {
+  const typing = () => document.body.classList.toggle('typing', !!document.activeElement && document.activeElement.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea'));
+  document.addEventListener('focusin', typing); document.addEventListener('focusout', () => setTimeout(typing, 0));
 }
 
 /* ---------- events ---------- */
@@ -1981,7 +2060,7 @@ $('#seg').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { bFil
 $('#chips').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { bChip = bChip === b.dataset.c ? '' : b.dataset.c; bPage = 0; keep.clear(); keepFilter(); renderBinder(); } };
 $('#viewBtn').onclick = () => { const l = cur(); l.view = isList() ? 'binder' : 'list'; keep.clear(); save(); renderBinder(); };
 $('#findBtn').onclick = () => { const f = $('#findBox'), on = !f.classList.contains('on'); f.classList.toggle('on', on); $('#findBtn').classList.toggle('on', on); if (on) $('#findQ').focus(); else { $('#findQ').value = ''; bFind = ''; renderBinder(); } };
-$('#findQ').oninput = e => { bFind = e.target.value.trim(); bPage = 0; renderBinder(); };
+$('#findQ').oninput = e => { clearTimeout(e.target.t); e.target.t = setTimeout(() => { bFind = e.target.value.trim(); bPage = 0; renderBinder(); }, 150); };
 $('#bActs').onclick = e => { if (e.target.closest('#showBtn')) return showMode(true); if (e.target.closest('#shareBtn')) shareSheet(cur()); if (e.target.closest('#priceBtn')) updatePrices(); if (e.target.closest('#offBtn')) saveOffline(); };
 let press = null;
 const bb = $('#bBody');
@@ -2003,7 +2082,6 @@ bb.onclick = e => {
 };
 bb.addEventListener('input', e => { const i = e.target.closest('[data-paid]'); if (!i) return; const c = cur().cards.find(x => x.k === i.dataset.paid); if (!c) return; const v = parseFloat(i.value); c.paid = v >= 0 ? Math.round(v * 100) / 100 : null; saveSoon(); clearTimeout(bb.smT); bb.smT = setTimeout(() => { const t = $('.smhead span'); if (t && S.showList) { const l = cur(), td = l.cards.filter(x => x.got && x.gotTs && new Date(x.gotTs).toDateString() === today()), sp = td.reduce((s, x) => s + (x.paid > 0 ? x.paid : 0), 0); t.textContent = `${l.cards.filter(x => !x.got).length} still needed · got ${td.length} today${sp ? ` · spent $${sp.toLocaleString(undefined, {minimumFractionDigits: sp % 1 ? 2 : 0, maximumFractionDigits: 2})}` : ''}`; } }, 300); });
 bb.onchange = e => { if (e.target.id === 'pgSel') { const to = +e.target.value, far = Math.abs(to - bPage) > 2; bPage = to; const pg = $('#pg'); pg.scrollTo({left: bPage * pageStep(pg), behavior: far ? 'auto' : 'smooth'}); } };
-bb.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.rowc')) openCard(e.target.dataset.k); };
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 document.addEventListener('keydown', e => {
   if ($('#sheet').classList.contains('on')) { if (e.key === 'Escape') closeSheet(); if (openSheet.card && e.key === 'ArrowLeft' && !e.target.matches('input')) $('#cPrev')?.click(); if (openSheet.card && e.key === 'ArrowRight' && !e.target.matches('input')) $('#cNext')?.click(); return; }
@@ -2021,7 +2099,6 @@ $('#sRes').onclick = e => {
 $('#sFilt').onclick = e => { const b = e.target.closest('[data-fl]'); if (b) { sF.lang = sF.lang === b.dataset.fl ? '' : b.dataset.fl; renderResults(); } };
 $('#sFilt').onchange = e => { if (e.target.id === 'sSet') { sF.set = e.target.value; renderResults(); } };
 $('#sSort').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sSort = b.dataset.s; save(); renderResults(); if (S.sSort === 'hi' || S.sSort === 'lo') priceResults(); };
-$('#sRes').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('[data-r]')) e.target.click(); };
 $('#sAll').onclick = () => {
   const l = tgt(), add = viewResults().filter(c => !inList(l, c.k)).map(c => ({...c, got: false, note: ''}));
   const go = () => { l.cards.push(...add); save(); renderResults(); renderHeader(); toast(add.length ? `Added ${add.length} cards to ${l.name}` : 'Nothing new to add', add.length ? () => { l.cards = l.cards.filter(c => !add.includes(c)); save(); renderResults(); renderHeader(); } : null); };
@@ -2118,11 +2195,11 @@ const net = () => { $('#offline').style.display = navigator.onLine === false ? '
 addEventListener('online', net); addEventListener('offline', net); net();
 (async () => {
   const SLOW = {}; let alt = null, late = null;
-  try { if (window.indexedDB) { late = idbGet('state').catch(() => null); alt = await Promise.race([late, new Promise(r => setTimeout(() => r(SLOW), 1500))]); } } catch (e) {}
+  try { if (window.indexedDB) { late = idbGet('state').catch(() => null); alt = await Promise.race([late, new Promise(r => setTimeout(() => r(SLOW), 400))]); } } catch (e) {}
   const slow = alt === SLOW; if (slow) alt = null;
   const bootAt = load(alt); if (S.showList) keepAwake(true); applyTheme(); restoreFilter(); setTimeout(openShared, 0); addEventListener('hashchange', openShared); paintInstall(); renderUndoRestore(); aiState(); refreshFx(); paintLangs(); renderRules(); renderRecent(); renderAll();
   // the database answered too slowly: once it does, take its copy if newer, and only then allow writes to it
-  if (slow) late.then(d => { idbReady = true; if (d && Array.isArray(d.lists) && d.lists.length && (d.changedAt || 0) > bootAt) { load(d, true); save(); applyTheme(); restoreFilter(); renderAll(); } flushIdb(); });
+  if (slow) late.then(d => { idbReady = true; if (d && Array.isArray(d.lists) && d.lists.length && (d.changedAt || 0) > bootAt) { load(d, true); fixOldCards(); dropPocket(); save(); applyTheme(); restoreFilter(); renderAll(); } flushIdb(); });
   else { idbReady = true; if (alt !== S) flushIdb(); }
 fixOldCards();
 { const n = dropPocket(); if (n) { renderAll(); toast(`Removed ${n} TCG Pocket card${n === 1 ? '' : 's'} (digital only)`); } }
